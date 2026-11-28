@@ -1,0 +1,30 @@
+name: answer-sheet-reader
+services:
+  app:
+    build: .
+    environment:
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-180}
+      AI_MODEL: ${AI_MODEL:-gpt-4.1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-}
+      MAX_CONCURRENT_EXTRACTIONS: ${MAX_CONCURRENT_EXTRACTIONS:-2}
+    ports:
+      - "${PUBLISH_IP:-127.0.0.1}:${PORT:-3000}:3000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 1g
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/bun", "-e", "process.exit((await fetch('http://127.0.0.1:3000/healthz')).ok ? 0 : 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
