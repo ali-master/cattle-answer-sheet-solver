@@ -50,3 +50,22 @@ bun run test:e2e
 Set CHROMIUM_PATH to use an existing Chromium executable. Browser tests run a local test-only server with simulated inference at mobile and desktop widths. They cover preview, explicit submission, retry, filtering, clipboard and download. API checks cover image formats, orientation, corrupt or oversized files, ambiguous and empty answers, duplicate rows and invalid model values.
 
 The regression fixture in `tests/fixtures/rows-1-5.png` contains only the first five rows and their column labels from the second supplied sample. Visual inspection places question 5's tick in the Jim column (3). With OPENAI_API_KEY configured, the API suite sends this crop to the configured model and checks that result. Without a key, the live test is skipped. The mock data is confined to tests.
+
+## Docker deployment
+
+With Docker Compose and a configured local `.env`, run:
+
+```sh
+docker compose up -d --build
+docker compose logs app
+```
+
+Open http://127.0.0.1:3000 or use the host port set by `PORT`. Compose publishes on loopback by default. To make the dashboard available on a LAN, set `PUBLISH_IP` to the host's LAN address. Place public deployments behind an authenticated HTTPS reverse proxy because extraction calls consume the configured provider account's quota.
+
+Startup logs show the package version, Bun version, listening socket, dashboard URL, extraction endpoint and interface addresses visible to the process. Inside Docker these addresses describe the container. Run `docker compose port app 3000` to see the host mapping. Logs use plain text when redirected or when `NO_COLOR` is set.
+
+The multi-stage build bundles server dependencies into one JavaScript file and copies it with the compiled UI into a version-pinned distroless runtime. Only allowlisted build inputs enter the build context. Compose runs the app with a read-only root filesystem, a non-root UID, dropped capabilities, rotated logs and a 1 GiB memory limit. Credentials are supplied at runtime. The lightweight `GET /healthz` endpoint reports service availability without calling the model.
+
+`MAX_CONCURRENT_EXTRACTIONS` defaults to 2 per process. Requests above the limit receive HTTP 503 with a Retry-After header before the multipart body is parsed. Tune concurrency and container memory together for your image sizes and available RAM.
+
+Each extraction request writes two JSON lines to stdout, on arrival and completion. Both include a timestamp, request ID, HTTP method, route and client IP. Completion includes HTTP status and elapsed milliseconds. The IP defaults to the socket peer. Behind a reverse proxy, configure the proxy to overwrite X-Real-IP with the verified client address and list the proxy's exact socket peer IP in TRUSTED_PROXY_IPS (comma-separated). Leave this setting empty for direct connections. Request bodies, filenames and query strings are excluded from access logs.
