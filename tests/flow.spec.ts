@@ -45,3 +45,45 @@ for (const width of [375, 1280])
       await expect(page.locator("#submit")).toBeDisabled();
     },
   );
+
+test("edits update filters, exports and the saved review across tabs", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.locator("#gallery").setInputFiles("tests/fixtures/rows-1-5.png");
+  await page.locator("#submit").click();
+  await expect(page.locator("#output")).toBeVisible();
+  const second = await context.newPage();
+  await second.goto("/");
+  await page
+    .locator("#filters")
+    .getByRole("button", { name: "نیازمند بررسی" })
+    .click();
+  await page.getByRole("button", { name: "سؤال ۷، ج", exact: true }).click();
+  await expect(page.locator("#rows .row")).toHaveCount(0);
+  const choice = second.getByRole("button", { name: "سؤال ۷، ج", exact: true });
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.locator("#stats .answered strong")).toHaveText("۳");
+  await page.getByRole("button", { name: "سؤال ۵، خالی", exact: true }).click();
+  const pending = page.waitForEvent("download");
+  await page.locator("#download").click();
+  const file = await pending;
+  const result = JSON.parse(await readFile((await file.path())!, "utf8"));
+  expect(result.answers).toContainEqual({
+    question: 7,
+    value: 3,
+    status: "answered",
+  });
+  expect(result.answers).toContainEqual({
+    question: 5,
+    value: null,
+    status: "blank",
+  });
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator("#forget").click();
+  await expect(second.locator("#output")).toBeHidden();
+  await page.reload();
+  await expect(page.locator("#output")).toBeHidden();
+});
