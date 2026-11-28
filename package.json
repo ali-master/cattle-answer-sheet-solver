@@ -1,15 +1,32 @@
 {
-  "name": "app",
-  "version": "1.0.50",
+  "name": "@usex/answer-sheet",
+  "description": "Answer Sheet Paper extractor",
+  "version": "0.0.0",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "bun run --watch src/index.ts"
+    "dev": "bun run build && bun --watch src/index.ts",
+    "start": "bun run build && bun src/index.ts",
+    "build": "bun build.ts",
+    "test": "bun test tests/api.test.ts",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "bun run build && playwright test"
   },
   "dependencies": {
-    "elysia": "latest"
+    "@ai-sdk/openai": "^4.0.125",
+    "@fontsource-variable/vazirmatn": "^5.3.0",
+    "ai": "^7.0.184",
+    "elysia": "^1.4.32",
+    "exif-reader": "^2.0.3",
+    "lucide-static": "^1.83.0",
+    "pngjs": "^7.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "bun-types": "latest"
+    "@playwright/test": "^1.65.1",
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/pngjs": "^6.0.5",
+    "bun-types": "^1.4.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
   },
-  "module": "src/index.js"
+  "module": "src/index.ts"
 }
