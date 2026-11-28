@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>خوانش پاسخ‌نامه</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" type="module"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap flex items-center justify-between">
+        <div class="brand">
+          <span class="brandmark" data-icon="scan-text"></span>خوانش پاسخ‌نامه
+        </div>
+        <a href="#guide" class="guide-link"
+          ><i data-icon="circle-help"></i> راهنمای استفاده</a
+        >
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <div>
+          <div class="eyebrow"><span></span> پردازش هوشمند تصویر</div>
+          <h1>خوانش پاسخ‌نامه</h1>
+          <p>پاسخ‌نامهٔ کاغذی را به نتیجه‌ای قابل مرور و دانلود تبدیل کنید.</p>
+        </div>
+        <div class="art" aria-hidden="true">
+          <div class="paper">
+            <b>پاسخ‌نامه</b>
+            <div class="paperline"></div>
+            <div id="bubbles"></div>
+          </div>
+          <div class="laser"></div>
+          <div class="scanframe"></div>
+        </div>
+      </section>
+      <div class="workspace">
+        <section class="card upload">
+          <div class="section-title">
+            <i data-icon="upload-cloud"></i>
+            <h2>بارگذاری پاسخ‌نامه</h2>
+          </div>
+          <div id="drop">
+            <div id="empty">
+              <div class="uploadicon"><i data-icon="upload-cloud"></i></div>
+              <h3>تصویر پاسخ‌نامه را اینجا رها کنید</h3>
+              <small>JPEG، PNG یا WebP · حداکثر ۱۲ مگابایت</small>
+            </div>
+            <div id="preview" hidden>
+              <img id="photo" alt="پیش‌نمایش پاسخ‌نامه" /><strong
+                id="filename"
+              ></strong>
+            </div>
+            <div class="actions">
+              <button id="pick">
+                <i data-icon="folder-open"></i><span>انتخاب تصویر</span></button
+              ><button id="snap"><i data-icon="camera"></i>دوربین</button
+              ><button id="remove" hidden aria-label="حذف تصویر">
+                <i data-icon="trash-2"></i>
+              </button>
+            </div>
+          </div>
+          <input
+            type="file"
+            id="gallery"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+          /><input
+            type="file"
+            id="camera"
+            capture="environment"
+            accept="image/*"
+            hidden
+          />
+          <button class="primary" id="submit" disabled>
+            <i data-icon="scan-line"></i><span>خواندن پاسخ‌نامه</span>
+          </button>
+          <p class="privacy">
+            <i data-icon="lock-keyhole"></i>با زدن دکمه، تصویر برای پردازش به
+            ارائه‌دهندهٔ مدل ارسال می‌شود.
+          </p>
+          <p id="feedback" role="status" aria-live="polite"></p>
+        </section>
+        <aside class="card" id="guide">
+          <div class="section-title">
+            <i data-icon="list-checks"></i>
+            <h2>راهنمای تصویر</h2>
+          </div>
+          <div class="tip">
+            <i data-icon="sun"></i>
+            <div>
+              <h3>نور یکنواخت</h3>
+              <p>در روشنایی کافی و بدون سایه عکس بگیرید.</p>
+            </div>
+          </div>
+          <div class="tip">
+            <i data-icon="maximize"></i>
+            <div>
+              <h3>کادر کامل</h3>
+              <p>همهٔ بلوک‌ها، شماره‌ها و سرستون‌ها در کادر باشند.</p>
+            </div>
+          </div>
+          <div class="tip">
+            <i data-icon="layers"></i>
+            <div>
+              <h3>تصویر واضح</h3>
+              <p>برگه را صاف بگذارید تا محل تیک‌ها مشخص باشد.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <section class="card results" tabindex="-1" id="results">
+        <div class="section-title">
+          <i data-icon="clipboard-list"></i>
+          <h2>نتیجهٔ خوانش</h2>
+        </div>
+        <div id="waiting">
+          <i data-icon="clipboard-list"></i
+          ><span>پس از پردازش تصویر، پاسخ‌ها اینجا نمایش داده می‌شوند.</span>
+        </div>
+        <div id="output" hidden>
+          <div class="review-bar">
+            <p>
+              <strong>مرور و تصحیح پاسخ‌ها</strong
+              ><small
+                >برای اصلاح، خانهٔ پاسخ را لمس کنید. الف = ۱، ب = ۲، ج = ۳</small
+              >
+            </p>
+            <div class="actions exports">
+              <button id="download">
+                <i data-icon="download"></i>دانلود JSON
+              </button>
+              <button id="copy"><i data-icon="copy"></i>کپی JSON</button>
+            </div>
+          </div>
+          <div id="stats"></div>
+          <ul id="warnings"></ul>
+          <div id="filters" aria-label="فیلتر پاسخ‌ها"></div>
+          <div id="rows"></div>
+          <footer class="review-footer">
+            <span id="save-state" role="status"></span
+            ><button id="forget">پاک کردن نتیجه</button>
+          </footer>
+          <p id="copy-status" role="status"></p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
