@@ -87,3 +87,53 @@ test.skipIf(!Bun.env.OPENAI_API_KEY)(
   },
   100_000,
 );
+
+test("limits concurrent extraction and releases the slot after a model error", async () => {
+  const previous = Bun.env.MAX_CONCURRENT_EXTRACTIONS;
+  Bun.env.MAX_CONCURRENT_EXTRACTIONS = "1";
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  try {
+    let first = true;
+    const app = createApp(async () => {
+      if (first) {
+        first = false;
+        entered.resolve();
+        await release.promise;
+        throw Error("model unavailable");
+      }
+      return output;
+    });
+    const processing = app.handle(request(crop));
+    await entered.promise;
+    const overloaded = await app.handle(request(crop));
+    expect(overloaded.status).toBe(503);
+    expect(overloaded.headers.get("retry-after")).toBe("5");
+    release.resolve();
+    expect((await processing).status).toBe(502);
+    expect((await app.handle(request(crop))).status).toBe(200);
+  } finally {
+    release.resolve();
+    if (previous === undefined) delete Bun.env.MAX_CONCURRENT_EXTRACTIONS;
+    else Bun.env.MAX_CONCURRENT_EXTRACTIONS = previous;
+  }
+});
+
+test("configured one-second model deadline returns HTTP 504", async () => {
+  const previous = Bun.env.MODEL_TIMEOUT_SECONDS;
+  Bun.env.MODEL_TIMEOUT_SECONDS = "1";
+  try {
+    const app = createApp(
+      async (_image, signal) =>
+        new Promise((_, reject) => {
+          signal.addEventListener("abort", () => reject(signal.reason), {
+            once: true,
+          });
+        }),
+    );
+    expect((await app.handle(request(crop))).status).toBe(504);
+  } finally {
+    if (previous === undefined) delete Bun.env.MODEL_TIMEOUT_SECONDS;
+    else Bun.env.MODEL_TIMEOUT_SECONDS = previous;
+  }
+});
