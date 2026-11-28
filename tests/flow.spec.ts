@@ -87,3 +87,38 @@ test("edits update filters, exports and the saved review across tabs", async ({
   await page.reload();
   await expect(page.locator("#output")).toBeHidden();
 });
+
+test("full sheet follows the five right-to-left paper blocks", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const answers = Array.from({ length: 187 }, (_, i) => ({
+      question: i + 1,
+      value: 2,
+      status: "answered",
+    }));
+    localStorage.setItem(
+      "answer-sheet:review:v1",
+      JSON.stringify({ id: "layout-test", result: { answers, warnings: [] } }),
+    );
+  });
+  await page.reload();
+  const blocks = page.locator(".sheet-block");
+  await expect(blocks).toHaveCount(5);
+  const first = await blocks.first().boundingBox();
+  const last = await blocks.last().boundingBox();
+  expect(first!.x).toBeGreaterThan(last!.x);
+  expect(first!.y).toBe(last!.y);
+  await expect(blocks.last().locator("tbody tr")).toHaveCount(27);
+  await page.setViewportSize({ width: 375, height: 850 });
+  expect((await blocks.nth(1).boundingBox())!.y).toBeGreaterThan(
+    (await blocks.first().boundingBox())!.y,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
