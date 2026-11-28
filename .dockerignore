@@ -1,0 +1,9 @@
+**
+!package.json
+!bun.lock
+!tsconfig.json
+!build.ts
+!src/
+!src/**
+!web/
+!web/**
