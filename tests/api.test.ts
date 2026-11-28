@@ -74,3 +74,16 @@ test("invalid model responses return friendly errors", async () => {
     validateResult({ answers: [], warnings: ["تصویر ناقص است."] }).answers,
   ).toEqual([]);
 });
+test.skipIf(!Bun.env.OPENAI_API_KEY)(
+  "real model reads question 5 on the anonymous crop",
+  async () => {
+    const res = await createApp().handle(request(crop));
+    expect(res.status).toBe(200);
+    expect((await res.json()).answers).toContainEqual({
+      question: 5,
+      value: 3,
+      status: "answered",
+    });
+  },
+  100_000,
+);
