@@ -17,6 +17,7 @@ const names = [
   "scan-line",
   "scan-text",
   "upload-cloud",
+  "menu", "arrow-down", "arrow-up-left", "x", "paperclip", "aperture", "wifi-off",
   "camera",
   "folder-open",
   "image",
@@ -24,8 +25,13 @@ const names = [
   "lock-keyhole",
   "list-checks",
   "sun",
+  "moon",
+  "radar",
+  "chart-pie",
   "maximize",
   "layers",
+  "circle-dashed",
+  "scan-search",
   "check",
   "circle-help",
   "minus",
@@ -56,3 +62,4 @@ await Bun.write(
   "build/icons.svg",
   '<svg xmlns="http://www.w3.org/2000/svg">' + symbols.join("") + "</svg>",
 );
+
