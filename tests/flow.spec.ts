@@ -255,3 +255,38 @@ test("chart values follow reviewed answers and the theme persists", async ({
   await expect(page.locator("#chart-exclusions")).toContainText("C");
   await expect(page.locator(".rank-row")).toHaveCount(15);
 });
+
+test("factor atlas opens pending questions in the editable sheet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const answers = Array.from({ length: 187 }, (_, i) =>
+      i === 52
+        ? { question: 53, value: null, status: "blank" }
+        : { question: i + 1, value: 1, status: "answered" },
+    );
+    localStorage.setItem(
+      "answer-sheet:review:v1",
+      JSON.stringify({ id: "atlas", result: { answers, warnings: [] } }),
+    );
+  });
+  await page.reload();
+  await page.locator("#show-factors").click();
+  await expect(page.locator("#atlas-count")).toHaveText("۱۶ / ۱۷");
+  await expect(page.locator("#atlas-code")).toHaveText("B");
+  await page.locator('#atlas-keys [data-code="V"]').click();
+  await expect(page.locator("#atlas-name")).toHaveText("اعتبار");
+  await page.locator('#atlas-keys [data-code="B"]').click();
+  await page
+    .getByRole("button", { name: "سؤال ۵۳ · خالی", exact: true })
+    .click();
+  await expect(page.locator("#factor-report")).toBeHidden();
+  await expect(
+    page.locator('[data-question="53"] [data-choice="blank"]'),
+  ).toBeFocused();
+  await page.locator('[data-question="53"] [data-choice="2"]').click();
+  await page.locator("#show-factors").click();
+  await expect(page.locator("#atlas-count")).toHaveText("۱۷ / ۱۷");
+});
