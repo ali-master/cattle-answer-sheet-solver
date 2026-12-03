@@ -75,6 +75,26 @@ Serve the app over HTTPS at `https://cattle.usestrict.dev`. Loopback addresses a
 
 After the service worker finishes installing, reopen the app offline to review and edit the last saved sheet, open its factor charts, or export the full JSON. A new extraction needs network access. The worker only caches allowlisted public interface files. Uploaded images and API traffic bypass its cache. The existing browser review uses localStorage and can be removed with **پاک کردن نتیجه**. When an update is ready the app offers to reload. Closing all app tabs also lets the next version activate.
 
+## Android Trusted Web Activity
+
+The Android launcher uses Android Browser Helper and opens `https://cattle.usestrict.dev/`. The application ID is `dev.usestrict.cattle`. The app supports Android 7.0 (API 24) and later. The same deployed web interface supplies offline review after the first successful online load.
+
+Install a JDK compatible with the bundled Gradle 9.3.1 wrapper (tested with JDK 25), Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME` to the SDK root. The release build uses R8 and resource shrinking.
+
+```sh
+cd android
+./gradlew :app:assembleRelease :app:bundleRelease
+```
+
+The signed outputs on the original build machine are `app/build/outputs/apk/release/app-release.apk` for direct installation and `app/build/outputs/bundle/release/app-release.aab` for Play Console. The local signing identity is in `~/.local/share/cattle-twa/release.p12`. Its sibling `release.properties` supplies the absolute `storeFile`, `keyAlias`, `storePassword` and `keyPassword`. Back up both files in secure private storage so future APK updates retain this identity. On another build machine, restore the pair, update the absolute keystore path, and point `CATTLE_SIGNING_PROPERTIES` at that properties file. Without release credentials Gradle produces unsigned release artifacts.
+
+The server publishes the release certificate's public SHA-256 fingerprint in `/.well-known/assetlinks.json`. Both sides of the association use the same origin and package ID. After deploying, check that the HTTPS URL serves JSON with status 200 directly, then install the signed APK and launch it on an Android device with a TWA-capable browser. Successful verification opens the app without a browser URL bar. If Google Play signs delivered APKs with a different certificate, add its **app signing certificate** SHA-256 fingerprint from Play Console to `web/pwa/assetlinks.json`, keep the direct-install fingerprint for sideloads, then rebuild and deploy the web app.
+
+```sh
+curl -fsS https://cattle.usestrict.dev/.well-known/assetlinks.json
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+```
+
 ## Docker deployment
 
 With Docker Compose and a configured local `.env`, run:
