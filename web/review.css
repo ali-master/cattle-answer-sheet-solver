@@ -1,0 +1,124 @@
+.review-frame {
+  --review-inset: light-dark(#f7f7f1, #1c1e1b);
+  --review-rule: color-mix(in srgb, var(--hair) 70%, var(--studio-box));
+  --answered: light-dark(#426c54, #accead);
+  --blank: light-dark(#285f8f, #a4ccec);
+  --uncertain: light-dark(#885118, #ebc287);
+  --missing: light-dark(#70528e, #cbb1e3);
+  --line: var(--hair);
+  --surface: var(--studio-box);
+  position: relative;
+  width: min(1190px, 100%);
+  margin: clamp(26px, 4vw, 48px) auto;
+  padding: clamp(16px, 2.4vw, 32px);
+  scroll-margin: 16px;
+  color: var(--ink);
+  background: var(--studio-box);
+  border: 1px solid var(--hair);
+  border-radius: 24px;
+}
+.review-frame::before {
+  content: "";
+  position: absolute;
+  inset: -1px 5% auto;
+  height: 2px;
+  background: var(--prism);
+  mask-image: linear-gradient(90deg, transparent, black 27% 73%, transparent);
+  pointer-events: none;
+}
+.review-frame :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.review-frame:focus { outline: none; }
+.review-frame:focus-visible :is(.review-heading > i, .report-glyph) {
+  outline: 2px solid var(--soft);
+  outline-offset: 3px;
+}
+.review-frame button { color: var(--ink); }
+.review-bar, .review-heading, .review-footer, .review-tools, #filters, #review-queue, .review-jumps {
+  display: flex;
+  align-items: center;
+}
+.review-bar, .review-tools, .review-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.review-heading { gap: 12px; }
+.review-heading > i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  border: 1px solid var(--hair);
+  background: var(--review-inset);
+  color: var(--ink);
+}
+.review-heading h2, #waiting h2 { font-size: clamp(20px, 2.1vw, 28px); line-height: 1.5; font-weight: 680; }
+.review-heading p { color: var(--soft); font-size: 13px; line-height: 1.85; }
+.review-bar .exports { margin: 0; gap: 6px; justify-content: start; }
+.exports button, #forget, .sample-row button {
+  min-height: 40px;
+  padding: 6px 13px;
+  gap: 7px;
+  border-radius: 99px;
+  border: 1px solid var(--hair);
+  background: var(--studio-box);
+}
+.exports svg { width: 16px; height: 16px; }
+.exports button:hover, #forget:hover { border-color: var(--soft); background: var(--review-inset); }
+#show-factors { background: var(--prism); color: #1c291e; border-color: transparent; padding-inline: 18px; }
+#show-factors:hover { box-shadow: 0 0 14px #b1c97838; }
+
+#stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1.2vw, 14px);
+  margin: 24px 0;
+}
+.metric {
+  --tone: var(--soft);
+  display: grid;
+  grid-template: "label icon" auto "count icon" 1fr "detail detail" auto "strip strip" 6px / minmax(0,1fr) auto;
+  gap: 2px 6px;
+  align-items: start;
+  min-width: 0;
+  padding: clamp(12px, 1.5vw, 18px);
+  text-align: start;
+  background: var(--review-inset);
+  border: 1px solid var(--review-rule);
+  border-radius: 17px;
+}
+.metric.answered { --tone: var(--answered); }
+.metric.blank { --tone: var(--blank); }
+.metric.uncertain { --tone: var(--uncertain); }
+#stats .metric:hover { background: var(--review-inset); border-color: var(--soft); }
+#stats .metric[aria-pressed=true] {
+  border-color: color-mix(in srgb, var(--soft) 75%, var(--hair));
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.metric > small { grid-area: label; color: var(--soft); font-size: 12px; }
+.metric strong { grid-area: count; font-size: clamp(28px, 3vw, 40px); line-height: 1.45; font-weight: 680; font-variant-numeric: tabular-nums; }
+.metric .metric-foot { grid-area: detail; font-size: 11px; font-weight: 450; margin-block-end: 9px; }
+.metric-emblem {
+  grid-area: icon;
+  width: 32px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hair);
+  border-radius: 50%;
+  color: var(--tone);
+  background: var(--studio-box);
+}
+.metric-emblem svg { width: 16px; height: 16px; }
+.metric-strip, .block-map { display: flex; gap: 2px; min-width: 0; }
+.metric-strip { grid-area: strip; height: 5px; align-self: end; }
+.metric-strip i, .block-map i { flex: 1; min-width: 0; border-radius: 2px; background: var(--hair); }
+.metric-strip .hit { background: var(--tone); }
+.review-frame [data-state=answered] { --state: var(--answered); }
+.review-frame [data-state=blank] { --state: var(--blank); }
+.review-frame [data-state=uncertain] { --state: var(--uncertain); }
+.review-frame [data-state=missing] { --state: var(--missing); }
+.metric-strip [data-state], .block-map i { background: var(--state); }
+
