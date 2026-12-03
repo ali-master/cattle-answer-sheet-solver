@@ -146,5 +146,115 @@
         </div>
       </section>
     </main>
+    <dialog id="factor-report" aria-labelledby="factor-title">
+      <header class="factor-header">
+        <div class="report-identity">
+          <i data-icon="radar" aria-hidden="true"></i>
+          <div>
+            <h2 id="factor-title">نتایج آزمون کتل</h2>
+            <p>فرم ۱۸۷ سؤالی · ۱۶ عامل شخصیت و شاخص اعتبار</p>
+          </div>
+        </div>
+        <form method="dialog"><button autofocus><i data-icon="x"></i>بستن</button></form>
+      </header>
+      <div class="factor-content" tabindex="0" role="region" aria-label="محتوای گزارش کتل">
+        <p id="factor-summary" hidden></p>
+        <section id="factor-atlas" hidden aria-labelledby="atlas-title">
+          <div class="atlas-head">
+            <div>
+              <h3 id="atlas-title">نقشهٔ ترازها</h3>
+              <p>برای دیدن جزئیات، یک مقیاس را انتخاب کنید.</p>
+            </div>
+            <div class="atlas-coverage">
+              <strong id="atlas-count"></strong><small>مقیاس کامل</small>
+            </div>
+          </div>
+          <div id="atlas-keys" role="group" aria-label="انتخاب مقیاس"></div>
+          <div id="atlas-detail" aria-live="polite">
+            <div class="atlas-identity">
+              <bdi id="atlas-code"></bdi>
+              <div>
+                <h4 id="atlas-name"></h4>
+                <p id="atlas-band"></p>
+              </div>
+            </div>
+            <dl class="atlas-metrics">
+              <div>
+                <dt>پاسخ قطعی</dt>
+                <dd id="atlas-answers"></dd>
+              </div>
+              <div>
+                <dt>نمرهٔ خام</dt>
+                <dd id="atlas-raw"></dd>
+              </div>
+              <div>
+                <dt>سقف بازه</dt>
+                <dd id="atlas-max"></dd>
+              </div>
+            </dl>
+            <div id="atlas-review" hidden></div>
+          </div>
+        </section>
+        <section id="factor-charts" hidden aria-label="نمودارهای تحلیل کتل">
+          <div class="chart-overview">
+            <figure class="chart-card profile-chart">
+              <figcaption>
+                <i data-icon="radar"></i>
+                <h3>الگوی ۱۶ عامل</h3>
+              </figcaption>
+              <div class="radar-frame">
+                <canvas
+                  id="profile-radar"
+                  role="img"
+                  aria-label="نمودار شعاعی ترازهای ۱۶ عامل شخصیت؛ مقادیر در جدول گزارش آمده‌اند."
+                ></canvas>
+              </div>
+              <p class="chart-foot">تراز از ۱ در مرکز تا ۱۰ در لبه</p>
+            </figure>
+            <figure class="chart-card band-chart">
+              <figcaption>
+                <i data-icon="chart-pie"></i>
+                <h3>توزیع ترازها</h3>
+              </figcaption>
+              <div class="ring-frame">
+                <canvas
+                  id="score-ring"
+                  role="img"
+                  aria-label="توزیع ۱۶ عامل میان بازه‌های تراز؛ تعداد هر بازه در راهنما آمده است."
+                ></canvas>
+                <div class="ring-center">
+                  <strong id="charted-count"></strong><small>از ۱۶ عامل</small>
+                </div>
+              </div>
+              <ul id="band-legend"></ul>
+            </figure>
+          </div>
+          <figure class="chart-card ranking">
+            <figcaption>
+              <h3>مقایسهٔ تراز عامل‌ها</h3>
+              <span class="chart-foot">از بیشترین به کمترین</span>
+            </figcaption>
+            <div id="score-bars"></div>
+            <p id="chart-exclusions" class="chart-foot"></p>
+          </figure>
+        </section>
+        <details id="factor-data">
+          <summary>جدول نمره‌ها و جزئیات هنجار</summary>
+          <table class="factor-table">
+            <thead>
+              <tr>
+                <th>مقیاس</th>
+                <th>پاسخ قطعی</th>
+                <th>نمرهٔ خام</th>
+                <th>تراز</th>
+                <th>سقف بازه</th>
+              </tr>
+            </thead>
+            <tbody id="factor-rows"></tbody>
+          </table>
+          <ul id="factor-notes"></ul>
+        </details>
+      </div>
+    </dialog>
   </body>
 </html>
