@@ -9,7 +9,7 @@ const result = await Bun.build({
   minify: true,
 });
 if (!result.success) throw new AggregateError(result.logs);
-await Bun.$`bunx --no-install tailwindcss -i web/styles.css -o build/styles.css --minify`;
+await Bun.$`bunx --no-install tailwindcss -i web/index.css -o build/styles.css --minify`;
 await copyFile("web/index.html", "build/index.html");
 await copyFile(
   "node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2",
