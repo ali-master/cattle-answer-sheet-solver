@@ -122,3 +122,76 @@ test("full sheet follows the five right-to-left paper blocks", async ({
     ),
   ).toBe(true);
 });
+
+test("Cattell results match the legacy all-Alef report and follow a correction", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const answers = Array.from({ length: 187 }, (_, i) => ({
+      question: i + 1,
+      value: 1,
+      status: "answered",
+    }));
+    localStorage.setItem(
+      "answer-sheet:review:v1",
+      JSON.stringify({ id: "scoring", result: { answers, warnings: [] } }),
+    );
+  });
+  await page.reload();
+  const open = page.getByRole("button", { name: "نتایج", exact: true });
+  await open.click();
+  const rows = page.locator("#factor-rows tr");
+  await expect(rows).toHaveCount(17);
+  // Raw score and balance read from the public legacy deployment.
+  const oracle = [
+    [10, 7],
+    [3, 1],
+    [14, 5],
+    [14, 7],
+    [14, 7],
+    [10, 3],
+    [14, 6],
+    [10, 6],
+    [10, 5],
+    [14, 7],
+    [10, 5],
+    [14, 7],
+    [10, 5],
+    [10, 6],
+    [10, 3],
+    [14, 6],
+    [6, 10],
+  ];
+  const digits = new Intl.NumberFormat("fa-IR");
+  for (const [i, [raw, balance]] of oracle.entries()) {
+    await expect(rows.nth(i).locator("td").nth(1)).toHaveText(
+      new RegExp("^" + digits.format(raw) + " از "),
+    );
+    await expect(rows.nth(i).locator("td").nth(2)).toHaveText(
+      digits.format(balance),
+    );
+  }
+  expect(
+    await page
+      .locator("#factor-report")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  const pane = page.getByRole("region", { name: "محتوای گزارش کتل" });
+  await pane.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => pane.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await expect(page.getByRole("button", { name: "بستن", exact: true })).toBeInViewport();
+  expect(await pane.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "سؤال ۵، ج", exact: true }).click();
+  await open.click();
+  await expect(rows.nth(2)).toContainText("۱۶ از ۲۶");
+  await page.getByRole("button", { name: "بستن", exact: true }).click();
+  await page.getByRole("button", { name: "سؤال ۵، خالی", exact: true }).click();
+  await open.click();
+  await expect(rows.nth(2)).toContainText("ناقص");
+  await expect(page.locator("#factor-notes")).toContainText("۵");
+  await expect(rows.nth(1).locator("td").nth(2)).toHaveText("۱");
+});
