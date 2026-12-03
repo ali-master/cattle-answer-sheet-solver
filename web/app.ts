@@ -1,3 +1,8 @@
+import "./theme";
+import "./studio";
+import { createAnswerTick } from "./answer-tick";
+import { clearFactorCharts } from "./factor-charts";
+import { renderCattellReport } from "./cattell-report";
 import { validateResult, type Sheet } from "../src/contract";
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -23,24 +28,38 @@ for (const icon of document.querySelectorAll<HTMLElement>("[data-icon]"))
     '<svg aria-hidden="true"><use href="/icons.svg#' +
     icon.dataset.icon +
     '"></use></svg>';
-for (const [i, mark] of [1, 2, 0, 1, 2, 0].entries()) {
-  const row = document.createElement("div");
-  row.className = "bubble-row";
-  row.innerHTML =
-    number(i + 1) +
-    [0, 1, 2]
-      .map((n) => '<span class="' + (mark === n ? "filled" : "") + '"></span>')
-      .join("");
-  el("bubbles").append(row);
-}
 function sync() {
-  for (const id of ["pick", "snap", "remove"]) btn(id).disabled = busy;
-  btn("submit").disabled = busy || !selected;
+  for (const id of ["pick", "snap", "remove", "apply-update"]) btn(id).disabled = busy;
+  btn("submit").disabled = busy || !selected || !navigator.onLine;
+  el("network-status").hidden = navigator.onLine;
   btn("submit").querySelector("span")!.textContent = busy
     ? "در حال خواندن پاسخ‌نامه…"
     : "خواندن پاسخ‌نامه";
   el("drop").setAttribute("aria-busy", String(busy));
 }
+window.addEventListener("online", sync);
+window.addEventListener("offline", sync);
+sync();
+const report = el<HTMLDialogElement>("factor-report");
+report.addEventListener("close", () => {
+  if (!report.open) clearFactorCharts();
+});
+function reviewQuestion(question: number) {
+  report.close();
+  filter = "all";
+  render();
+  const choice = document.querySelector<HTMLElement>(
+    `#rows [data-question="${question}"] button[aria-pressed="true"]`,
+  );
+  choice?.focus({ preventScroll: true });
+  choice?.scrollIntoView({ block: "center" });
+}
+btn("show-factors").onclick = () => {
+  if (!result) return;
+  report.showModal();
+  report.querySelector(".factor-content")!.scrollTop = 0;
+  renderCattellReport(result, reviewQuestion);
+};
 function choose(file: File | null) {
   if (busy) return;
   if (file && file.size > 12 * 1024 * 1024) {
@@ -48,6 +67,7 @@ function choose(file: File | null) {
     return;
   }
   if (url) URL.revokeObjectURL(url);
+  if (report.open) report.close();
   selected = file;
   result = null;
   filter = "all";
@@ -153,8 +173,145 @@ window.addEventListener("storage", (event) => {
   }
 });
 
-function render() {
+function renderReviewQueue(answers: Sheet["answers"]) {
+  const queue = el("review-queue");
+  const pending = answers.filter((a) => a.status !== "answered");
+  queue.hidden = !pending.length;
+  queue.replaceChildren();
+  if (!pending.length) return;
+  queue.append(node("strong", "مرور سریع"));
+  const links = node("div", "");
+  links.className = "review-jumps";
+  for (const answer of pending) {
+    const link = node(
+      "button",
+      marks[answer.status] + " " + number(answer.question),
+    );
+    link.dataset.state = answer.status;
+    link.title =
+      "رفتن به سؤال " + number(answer.question) + "، " + labels[answer.status];
+    link.setAttribute("aria-label", link.title);
+    link.onclick = () => {
+      if (filter !== "all" && filter !== answer.status) {
+        filter = "all";
+        render();
+      }
+      const cell = el("rows").querySelector<HTMLElement>(
+        `[data-question="${answer.question}"] [aria-pressed=true]`,
+      );
+      cell?.focus({ preventScroll: true });
+      cell?.scrollIntoView({ block: "center" });
+    };
+    links.append(link);
+  }
+  queue.append(links);
+}
+
+function blockCaption(
+  table: HTMLTableElement,
+  first: number,
+  last: number,
+  byNumber: Map<number, Sheet["answers"][number]>,
+) {
+  const caption = table.createCaption();
+  const range = node("strong", number(first) + " تا " + number(last));
+  const map = node("span", "");
+  map.className = "block-map";
+  map.setAttribute("aria-hidden", "true");
+  let answered = 0;
+  for (let q = first; q <= last; q++) {
+    const state = byNumber.get(q)?.status ?? "missing";
+    const dot = node("i", "");
+    dot.dataset.state = state;
+    map.append(dot);
+    if (state === "answered") answered++;
+  }
+  caption.append(
+    node("span", "سؤال‌های"),
+    range,
+    map,
+    node(
+      "small",
+      number(answered) + " پاسخ قطعی از " + number(last - first + 1),
+    ),
+  );
+}
+
+const shareFormat = new Intl.NumberFormat("fa-IR", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+const metricIcons = {
+  all: "layers",
+  answered: "check",
+  blank: "circle-dashed",
+  uncertain: "scan-search",
+};
+
+function metricCard(key: Filter, count: number, answers: Sheet["answers"]) {
+  const title = key === "all" ? "تعداد سؤال‌ها" : labels[key];
+  const share = answers.length ? count / answers.length : 0;
+  const card = document.createElement("button");
+  card.className = "metric " + key;
+  card.type = "button";
+  card.setAttribute(
+    "aria-label",
+    "نمایش " + labels[key] + "، " + number(count) + " سؤال",
+  );
+  card.setAttribute("aria-pressed", String(filter === key));
+  card.setAttribute("aria-controls", "rows");
+  card.onclick = () => {
+    filter = key;
+    render();
+    el("stats")
+      .querySelector<HTMLButtonElement>(".metric." + key)
+      ?.focus({ preventScroll: true });
+  };
+  const emblem = node("i", "");
+  emblem.className = "metric-emblem";
+  emblem.setAttribute("aria-hidden", "true");
+  emblem.innerHTML =
+    '<svg><use href="/icons.svg#' + metricIcons[key] + '"></use></svg>';
+  const footer = node(
+    "small",
+    key === "all"
+      ? number(
+          new Set(answers.map((a) => Math.floor((a.question - 1) / 40))).size,
+        ) + " بلوک خوانده‌شده"
+      : shareFormat.format(share) + " از پاسخ‌نامه",
+  );
+  footer.className = "metric-foot";
+
+  // Each tick covers consecutive rows in the ordered sheet. Rare flags stay visible.
+  const strip = node("span", "");
+  strip.className = "metric-strip";
+  strip.setAttribute("aria-hidden", "true");
+  const bins = Math.min(42, answers.length);
+  for (let i = 0; i < bins; i++) {
+    const group = answers.slice(
+      Math.floor((i * answers.length) / bins),
+      Math.floor(((i + 1) * answers.length) / bins),
+    );
+    const tick = node("i", "");
+    if (key === "all") {
+      const firstPending = group.find((a) => a.status !== "answered");
+      tick.dataset.state = firstPending?.status ?? "answered";
+    } else if (group.some((a) => a.status === key)) tick.className = "hit";
+    strip.append(tick);
+  }
+  card.append(
+    node("small", title),
+    node("strong", number(count)),
+    emblem,
+    footer,
+    strip,
+  );
+  return card;
+}
+
+function render(editedQuestion?: number) {
   if (!result) return;
+  if (report.open) renderCattellReport(result, reviewQuestion);
   const filters = el("filters"),
     rows = el("rows");
   filters.replaceChildren();
@@ -165,13 +322,7 @@ function render() {
       key === "all"
         ? result.answers.length
         : result.answers.filter((a) => a.status === key).length;
-    const stat = node("div", "");
-    stat.className = "metric " + key;
-    stat.append(
-      node("small", key === "all" ? "تعداد سؤال‌ها" : labels[key]),
-      node("strong", number(count)),
-    );
-    el("stats").append(stat);
+    el("stats").append(metricCard(key, count, result.answers));
     const b = node("button", labels[key]);
     b.setAttribute("aria-pressed", String(filter === key));
     b.onclick = () => {
@@ -184,6 +335,9 @@ function render() {
   const visible = result.answers.filter(
     (a) => filter === "all" || a.status === filter,
   );
+  renderReviewQueue(result.answers);
+  const byNumber = new Map(result.answers.map((a) => [a.question, a]));
+  let previous = 0;
   let currentBlock = -1;
   let body: HTMLTableSectionElement;
   for (const answer of visible) {
@@ -194,8 +348,12 @@ function render() {
       table.className = "sheet-block";
       const first = block * 40 + 1;
       const last = Math.min(first + 39, result.answers.at(-1)!.question);
-      table.createCaption().textContent =
-        "سؤال‌های " + number(first) + " تا " + number(last);
+      blockCaption(
+        table,
+        Math.max(first, result.answers[0].question),
+        last,
+        byNumber,
+      );
       const header = table.createTHead().insertRow();
       for (const label of ["سؤال", "الف", "ب", "ج", "خالی", "بررسی"]) {
         const th = document.createElement("th");
@@ -206,33 +364,59 @@ function render() {
       body = table.createTBody();
       rows.append(table);
     }
+    if (filter === "all" && previous && answer.question - previous > 1) {
+      const gap = body!.insertRow();
+      gap.className = "sheet-gap";
+      const gapCell = gap.insertCell();
+      gapCell.colSpan = 6;
+      const start = previous + 1,
+        end = answer.question - 1;
+      gapCell.textContent =
+        "⋯ " +
+        (start === end
+          ? "سؤال " + number(start)
+          : number(start) + " تا " + number(end)) +
+        " · خوانده‌نشده";
+    }
+    previous = answer.question;
     const row = body!.insertRow();
     row.className = "row";
     row.dataset.question = String(answer.question);
+    row.dataset.state = answer.status;
     const title = "سؤال " + number(answer.question);
     const heading = document.createElement("th");
     heading.scope = "row";
     heading.textContent = number(answer.question);
+    if (answer.status !== "answered")
+      heading.append(
+        node("small", answer.status === "blank" ? "خالی" : "بررسی"),
+      );
     row.append(heading);
     for (const key of [1, 2, 3, "blank", "uncertain"] as const) {
       const value = typeof key === "number" ? key : null;
       const state = typeof key === "number" ? "answered" : key;
       const label = typeof key === "number" ? letters[key]! : labels[key];
       const active = answer.value === value && answer.status === state;
-      const choice = node("button", active ? marks[state] : "");
+      const choice = node("button", "");
+      if (active && state === "answered") {
+        choice.append(createAnswerTick(answer.question === editedQuestion));
+      } else {
+        const symbol = node("span", active ? marks[state] : "");
+        symbol.className = "choice-symbol";
+        symbol.setAttribute("aria-hidden", "true");
+        choice.append(symbol);
+      }
       choice.title =
         title + "، " + label + (value ? " (" + number(value) + ")" : "");
       choice.setAttribute("aria-label", title + "، " + label);
-      choice.setAttribute(
-        "aria-pressed",
-        String(answer.value === value && answer.status === state),
-      );
+      choice.setAttribute("aria-pressed", String(active));
       choice.dataset.choice = String(key);
       choice.onclick = () => {
+        if (active) return;
         answer.value = value;
         answer.status = state;
         persist();
-        render();
+        render(answer.question);
         const focus =
           rows.querySelector<HTMLElement>(
             `[data-question="${answer.question}"] [data-choice="${key}"]`,
@@ -250,7 +434,7 @@ function render() {
   el("output").hidden = false;
 }
 btn("submit").onclick = async () => {
-  if (!selected || busy) return;
+  if (!selected || busy || !navigator.onLine) return;
   busy = true;
   sync();
   el("feedback").textContent = "تصویر در حال پردازش است…";

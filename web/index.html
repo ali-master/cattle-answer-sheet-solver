@@ -2,132 +2,116 @@
 <html lang="fa" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>خوانش پاسخ‌نامه</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>خوانش پاسخ‌نامهٔ کتل</title>
+    <meta name="theme-color" content="#0c0c0c" />
+    <meta name="description" content="پاسخ‌نامهٔ کاغذی آزمون کتل را از روی تصویر بخوانید، پاسخ‌ها را اصلاح کنید و گزارش شانزده عامل را ببینید." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        const saved = localStorage.getItem("answer-sheet:theme");
+        if (saved === "dark" || saved === "light")
+          document.documentElement.dataset.theme = saved;
+      } catch {}
+    </script>
     <link rel="stylesheet" href="/styles.css" />
     <script src="/app.js" type="module"></script>
   </head>
   <body>
-    <header>
-      <div class="wrap flex items-center justify-between">
-        <div class="brand">
-          <span class="brandmark" data-icon="scan-text"></span>خوانش پاسخ‌نامه
+    <header class="studio-header" id="home">
+      <div class="studio-bar">
+        <a class="wordmark" href="#home" aria-label="خوانش پاسخ‌نامه، خانه">
+          <img src="/icon.svg" width="40" height="40" alt="" />خوانش پاسخ‌نامه
+        </a>
+        <nav class="studio-nav" aria-label="بخش‌های برنامه">
+          <a href="#reader">خوانش تصویر</a><a href="#results">نتیجهٔ خوانش</a><a href="#guide">راهنمای تصویر</a>
+          <button type="button" class="theme-switch" aria-label="حالت تاریک" aria-pressed="false" title="تغییر حالت نمایش">
+            <i data-icon="sun"></i><i data-icon="moon"></i>
+          </button>
+        </nav>
+        <div class="header-actions">
+          <button type="button" class="install-app" data-install><i data-icon="download"></i>نصب برنامه</button>
+          <button type="button" id="open-nav" aria-label="باز کردن منو" aria-haspopup="dialog" aria-controls="mobile-nav"><i data-icon="menu"></i></button>
         </div>
-        <a href="#guide" class="guide-link"
-          ><i data-icon="circle-help"></i> راهنمای استفاده</a
-        >
       </div>
     </header>
-    <main class="wrap">
-      <section class="hero">
-        <div>
-          <div class="eyebrow"><span></span> پردازش هوشمند تصویر</div>
-          <h1>خوانش پاسخ‌نامه</h1>
-          <p>پاسخ‌نامهٔ کاغذی را به نتیجه‌ای قابل مرور و دانلود تبدیل کنید.</p>
-        </div>
-        <div class="art" aria-hidden="true">
-          <div class="paper">
-            <b>پاسخ‌نامه</b>
-            <div class="paperline"></div>
-            <div id="bubbles"></div>
-          </div>
-          <div class="laser"></div>
-          <div class="scanframe"></div>
-        </div>
-      </section>
-      <div class="workspace">
-        <section class="card upload">
-          <div class="section-title">
-            <i data-icon="upload-cloud"></i>
-            <h2>بارگذاری پاسخ‌نامه</h2>
-          </div>
-          <div id="drop">
-            <div id="empty">
-              <div class="uploadicon"><i data-icon="upload-cloud"></i></div>
-              <h3>تصویر پاسخ‌نامه را اینجا رها کنید</h3>
-              <small>JPEG، PNG یا WebP · حداکثر ۱۲ مگابایت</small>
-            </div>
-            <div id="preview" hidden>
-              <img id="photo" alt="پیش‌نمایش پاسخ‌نامه" /><strong
-                id="filename"
-              ></strong>
-            </div>
-            <div class="actions">
-              <button id="pick">
-                <i data-icon="folder-open"></i><span>انتخاب تصویر</span></button
-              ><button id="snap"><i data-icon="camera"></i>دوربین</button
-              ><button id="remove" hidden aria-label="حذف تصویر">
-                <i data-icon="trash-2"></i>
-              </button>
+    <aside id="update-offer" class="update-offer" aria-label="به‌روزرسانی برنامه" hidden>
+      <span>نسخهٔ جدید خوانش کتل آماده است.</span><button type="button" id="apply-update">بازخوانی و به‌روزرسانی</button>
+    </aside>
+    <main>
+      <section class="capture-stage" aria-labelledby="capture-title">
+        <div class="capture-core">
+          <div class="instrument-id" data-entrance><bdi>16PF</bdi><span>آزمون شانزده‌عاملی کتل</span></div>
+          <h1 id="capture-title">
+            <span class="line-mask"><span>پاسخ‌نامه را بخوانید.</span></span>
+            <span class="line-mask"><span>الگوی شخصیت را ببینید.</span></span>
+          </h1>
+          <p class="lead" data-entrance>از تصویر برگه تا گزارش کتل؛ پاسخ‌ها را مرور و اصلاح کنید و تراز هر عامل را ببینید.</p>
+          <div class="reader-shell" id="reader" data-entrance>
+            <div class="reader-box" id="drop">
+              <div id="empty" class="file-face">
+                <div class="sheet-illustration" aria-hidden="true"><div class="mini-sheet"><b>16PF</b><div class="mini-marks"></div></div></div>
+                <div><h2>تصویر پاسخ‌نامه را اینجا رها کنید</h2><p><bdi>JPG · PNG · WebP</bdi><span>تا ۱۲ مگابایت</span></p></div>
+              </div>
+              <div id="preview" class="file-face" hidden>
+                <img id="photo" alt="پیش‌نمایش پاسخ‌نامه" />
+                <div><strong id="filename" dir="auto"></strong><small>تصویر انتخاب‌شده</small></div>
+              </div>
+              <div class="composer-controls">
+                <div class="attachments">
+                  <button type="button" id="pick"><i data-icon="paperclip"></i><span>انتخاب تصویر</span></button>
+                  <button type="button" id="snap"><i data-icon="camera"></i>دوربین</button>
+                  <button type="button" id="remove" hidden aria-label="حذف تصویر"><i data-icon="trash-2"></i></button>
+                </div>
+                <button type="button" id="submit" disabled><i data-icon="arrow-up-left"></i><span>خواندن پاسخ‌نامه</span></button>
+              </div>
+              <input type="file" id="gallery" accept="image/jpeg,image/png,image/webp" hidden />
+              <input type="file" id="camera" capture="environment" accept="image/*" hidden />
             </div>
           </div>
-          <input
-            type="file"
-            id="gallery"
-            accept="image/jpeg,image/png,image/webp"
-            hidden
-          /><input
-            type="file"
-            id="camera"
-            capture="environment"
-            accept="image/*"
-            hidden
-          />
-          <button class="primary" id="submit" disabled>
-            <i data-icon="scan-line"></i><span>خواندن پاسخ‌نامه</span>
-          </button>
-          <p class="privacy">
-            <i data-icon="lock-keyhole"></i>با زدن دکمه، تصویر برای پردازش به
-            ارائه‌دهندهٔ مدل ارسال می‌شود.
-          </p>
+          <p class="privacy" data-entrance><i data-icon="lock-keyhole"></i>با زدن دکمهٔ خواندن، تصویر برای پردازش به ارائه‌دهندهٔ مدل ارسال می‌شود.</p>
+          <p id="network-status" role="status" hidden><i data-icon="wifi-off"></i>آفلاین هستید. مرور و اصلاح نتیجهٔ ذخیره‌شده در دسترس است.</p>
           <p id="feedback" role="status" aria-live="polite"></p>
-        </section>
-        <aside class="card" id="guide">
-          <div class="section-title">
-            <i data-icon="list-checks"></i>
-            <h2>راهنمای تصویر</h2>
-          </div>
-          <div class="tip">
-            <i data-icon="sun"></i>
-            <div>
-              <h3>نور یکنواخت</h3>
-              <p>در روشنایی کافی و بدون سایه عکس بگیرید.</p>
-            </div>
-          </div>
-          <div class="tip">
-            <i data-icon="maximize"></i>
-            <div>
-              <h3>کادر کامل</h3>
-              <p>همهٔ بلوک‌ها، شماره‌ها و سرستون‌ها در کادر باشند.</p>
-            </div>
-          </div>
-          <div class="tip">
-            <i data-icon="layers"></i>
-            <div>
-              <h3>تصویر واضح</h3>
-              <p>برگه را صاف بگذارید تا محل تیک‌ها مشخص باشد.</p>
-            </div>
-          </div>
-        </aside>
-      </div>
-      <section class="card results" tabindex="-1" id="results">
-        <div class="section-title">
-          <i data-icon="clipboard-list"></i>
-          <h2>نتیجهٔ خوانش</h2>
         </div>
+        <a class="next-section" href="#results"><span>مرور پاسخ‌ها</span><i data-icon="arrow-down"></i></a>
+      </section>
+      <div class="review-stage">
+        <div class="review-intro">
+          <h2><span class="line-mask"><span>از هر پاسخ،</span></span><span class="line-mask"><span>تا تراز هر عامل.</span></span></h2>
+          <p>پاسخ‌های خالی و مبهم را پیدا کنید و اثر هر اصلاح را در گزارش ببینید.</p>
+        </div>
+      <section class="review-frame" tabindex="-1" id="results" aria-label="نتیجهٔ خوانش">
         <div id="waiting">
-          <i data-icon="clipboard-list"></i
-          ><span>پس از پردازش تصویر، پاسخ‌ها اینجا نمایش داده می‌شوند.</span>
+          <div class="sample-head"><div class="report-glyph" aria-hidden="true"><i data-icon="scan-text"></i></div>
+            <div><h2>مرور یک پاسخ نمونه</h2><p>برای تمرین تصحیح، یکی از خانه‌های این ردیف را انتخاب کنید.</p></div>
+          </div>
+          <div class="sample-row" role="group" aria-label="تمرین انتخاب پاسخ">
+            <span>سؤال نمونه</span>
+            <button type="button" aria-pressed="false" data-sample="1"><i></i>الف</button>
+            <button type="button" aria-pressed="false" data-sample="2"><i></i>ب</button>
+            <button type="button" aria-pressed="false" data-sample="3"><i></i>ج</button>
+            <button type="button" aria-pressed="true" data-sample=""><i></i>خالی</button>
+          </div>
+          <p class="sample-note" aria-live="polite"><i data-icon="list-checks"></i><span id="sample-value">پاسخ نمونه خالی است.</span></p>
+          <a href="#reader">خواندن پاسخ‌نامهٔ خودم <i data-icon="arrow-up-left"></i></a>
         </div>
         <div id="output" hidden>
           <div class="review-bar">
-            <p>
-              <strong>مرور و تصحیح پاسخ‌ها</strong
-              ><small
-                >برای اصلاح، خانهٔ پاسخ را لمس کنید. الف = ۱، ب = ۲، ج = ۳</small
-              >
-            </p>
+            <div class="review-heading">
+              <i data-icon="clipboard-list"></i>
+              <div>
+                <h2>نتیجهٔ خوانش</h2>
+                <p>برای اصلاح، خانهٔ پاسخ را انتخاب کنید. الف = ۱، ب = ۲، ج = ۳</p>
+              </div>
+            </div>
             <div class="actions exports">
+              <button id="show-factors" aria-haspopup="dialog">
+                <i data-icon="radar"></i>نتایج
+              </button>
               <button id="download">
                 <i data-icon="download"></i>دانلود JSON
               </button>
@@ -136,7 +120,10 @@
           </div>
           <div id="stats"></div>
           <ul id="warnings"></ul>
-          <div id="filters" aria-label="فیلتر پاسخ‌ها"></div>
+          <div class="review-tools">
+            <div id="filters" role="group" aria-label="فیلتر پاسخ‌ها"></div>
+            <div id="review-queue" hidden aria-label="دسترسی سریع به پاسخ‌های باز"></div>
+          </div>
           <div id="rows"></div>
           <footer class="review-footer">
             <span id="save-state" role="status"></span
@@ -145,7 +132,32 @@
           <p id="copy-status" role="status"></p>
         </div>
       </section>
+        <section id="guide" class="photo-guide" aria-labelledby="guide-title">
+          <h2 id="guide-title">راهنمای گرفتن تصویر</h2>
+          <div class="guide-grid">
+            <article><i data-icon="sun"></i><h3>نور یکنواخت</h3><p>در روشنایی کافی و بدون سایه عکس بگیرید.</p></article>
+            <article><i data-icon="maximize"></i><h3>کادر کامل</h3><p>همهٔ بلوک‌ها، شماره‌ها و سرستون‌ها در کادر باشند.</p></article>
+            <article><i data-icon="layers"></i><h3>برگهٔ صاف</h3><p>برگه را صاف بگذارید تا محل شروع تیک‌ها مشخص باشد.</p></article>
+          </div>
+        </section>
+      </div>
     </main>
+    <dialog id="mobile-nav" class="studio-dialog" aria-label="منوی برنامه">
+      <div class="dialog-heading"><strong>خوانش کتل</strong><form method="dialog"><button aria-label="بستن منو"><i data-icon="x"></i></button></form></div>
+      <nav><a href="#reader">خوانش تصویر</a><a href="#results">نتیجهٔ خوانش</a><a href="#guide">راهنمای تصویر</a></nav>
+      <div class="menu-appearance">
+        <span>حالت نمایش</span>
+          <button type="button" class="theme-switch" aria-label="حالت تاریک" aria-pressed="false" title="تغییر حالت نمایش">
+            <i data-icon="sun"></i><i data-icon="moon"></i>
+          </button>
+      </div>
+      <button type="button" class="install-app" data-install><i data-icon="download"></i>نصب برنامه</button>
+    </dialog>
+    <dialog id="install-guide" class="studio-dialog" aria-labelledby="install-title">
+      <div class="dialog-heading"><h2 id="install-title">نصب خوانش کتل</h2><form method="dialog"><button aria-label="بستن راهنمای نصب"><i data-icon="x"></i></button></form></div>
+      <p id="install-steps"></p>
+      <p>پس از اولین بارگذاری آنلاین، نتیجهٔ ذخیره‌شده را می‌توانید آفلاین مرور کنید.</p>
+    </dialog>
     <dialog id="factor-report" aria-labelledby="factor-title">
       <header class="factor-header">
         <div class="report-identity">
