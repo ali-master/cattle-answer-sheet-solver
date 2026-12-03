@@ -1,5 +1,32 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+
+test("only the edited tick draws, and reduced motion shows the finished mark", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.locator("#gallery").setInputFiles("tests/fixtures/rows-1-5.png");
+  await page.locator("#submit").click();
+  await expect(page.locator("#rows .answer-tick")).toHaveCount(2);
+  await expect(page.locator("#rows .fresh-ink")).toHaveCount(0);
+
+  const choice = page.getByRole("button", { name: "سؤال ۷، ج", exact: true });
+  await choice.press("Enter");
+  await expect(choice).toBeFocused();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await expect(choice.locator(".tick-stroke")).toHaveCSS("animation-name", "tick-write");
+  await expect(page.locator("#rows .fresh-ink")).toHaveCount(1);
+  await page.reload();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#rows .fresh-ink")).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const next = page.getByRole("button", { name: "سؤال ۷، ب", exact: true });
+  await next.click();
+  await expect(next.locator(".answer-tick")).toBeVisible();
+  await expect(next.locator(".tick-stroke")).toHaveCSS("animation-name", "none");
+  await expect(next.locator(".tick-stroke")).toHaveCSS("stroke-dasharray", "none");
+});
+
 for (const width of [375, 1280])
   test(
     "select, retry, review and export at " + width,
