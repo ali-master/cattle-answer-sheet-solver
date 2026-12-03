@@ -34,3 +34,33 @@ test("the installed shell reopens offline, edits, scores and exports the saved s
   await context.setOffline(false);
   await expect(page.locator("#submit")).toBeEnabled();
 });
+
+test("mobile navigation, installation help and public Android association", async ({ page, request }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  await page.locator('[data-sample="3"]').click();
+  await expect(page.locator("#sample-value")).toHaveText(/«ج».*۳/);
+  expect(await page.evaluate(() => localStorage.getItem("answer-sheet:review:v1"))).toBeNull();
+  await page.locator("#open-nav").click();
+  const menuTheme = page.locator("#mobile-nav .theme-switch");
+  const pressed = await menuTheme.getAttribute("aria-pressed");
+  await menuTheme.click();
+  await expect(menuTheme).toHaveAttribute("aria-pressed", String(pressed !== "true"));
+  await expect(page.locator(".studio-nav .theme-switch")).toBeHidden();
+  await page.locator("#mobile-nav a[href='#guide']").click();
+  await expect(page.locator("#mobile-nav")).toBeHidden();
+  await expect(page).toHaveURL(/#guide$/);
+  await page.locator("#open-nav").click();
+  await page.locator("#mobile-nav [data-install]").click();
+  await expect(page.locator("#install-guide")).toBeVisible();
+  await page.keyboard.press("Escape");
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.headers()["content-type"]).toContain("application/manifest+json");
+  expect(await manifest.json()).toMatchObject({ scope: "/", start_url: "/", display: "standalone", dir: "rtl" });
+  const links = await request.get("/.well-known/assetlinks.json", { maxRedirects: 0 });
+  expect(links.status()).toBe(200);
+  expect(links.headers()["content-type"]).toContain("application/json");
+  const [statement] = await links.json();
+  expect(statement.target.package_name).toBe("dev.usestrict.cattle");
+  expect(statement.target.sha256_cert_fingerprints[0]).toMatch(/^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+});
