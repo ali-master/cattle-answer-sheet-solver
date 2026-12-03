@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { shellFiles } from "./src/shell-assets";
 import { mkdir, copyFile } from "node:fs/promises";
 await mkdir("build", { recursive: true });
 const result = await Bun.build({
@@ -63,3 +65,15 @@ await Bun.write(
   '<svg xmlns="http://www.w3.org/2000/svg">' + symbols.join("") + "</svg>",
 );
 
+for (const name of [...shellFiles.filter(name => !["app.js", "styles.css", "font.woff2", "icons.svg"].includes(name)), "assetlinks.json"]) {
+  await copyFile("web/pwa/" + name, "build/" + name);
+}
+const shellPaths = ["/", ...shellFiles.map(file => "/" + file)];
+const worker = await Bun.file("web/pwa/sw.js").text();
+const revision = createHash("sha256").update(worker);
+for (const file of ["index.html", ...shellFiles]) {
+  revision.update(file).update(await Bun.file("build/" + file).bytes());
+}
+await Bun.write("build/sw.js", worker
+  .replace("__SHELL_CACHE__", "cattell-shell-" + revision.digest("hex").slice(0, 20))
+  .replace("__SHELL_PATHS__", JSON.stringify(shellPaths)));
