@@ -290,3 +290,51 @@ test("factor atlas opens pending questions in the editable sheet", async ({
   await page.locator("#show-factors").click();
   await expect(page.locator("#atlas-count")).toHaveText("۱۷ / ۱۷");
 });
+
+test("review grid distinguishes missing numbers, blank and ambiguous answers", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "answer-sheet:review:v1",
+      JSON.stringify({
+        id: "review-states",
+        result: {
+          answers: [
+            { question: 1, value: 1, status: "answered" },
+            { question: 3, value: null, status: "blank" },
+            { question: 4, value: null, status: "uncertain" },
+          ],
+          warnings: [],
+        },
+      }),
+    ),
+  );
+  await page.reload();
+  await expect(page.locator(".sheet-gap")).toHaveText(/سؤال ۲ · خوانده‌نشده/);
+  await expect(page.locator(".block-map [data-state=missing]")).toHaveCount(1);
+  await page
+    .locator("#filters")
+    .getByRole("button", { name: "خالی", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "رفتن به سؤال ۴، نیازمند بررسی" })
+    .click();
+  await expect(
+    page.locator('[data-question="4"] [data-choice=uncertain]'),
+  ).toBeFocused();
+  await page.locator('[data-question="4"] [data-choice="2"]').click();
+  await expect(page.locator('[data-question="4"]')).toHaveAttribute(
+    "data-state",
+    "answered",
+  );
+  await expect(page.locator(".review-jumps button")).toHaveCount(1);
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("answer-sheet:review:v1")!).result
+          .answers.length,
+    ),
+  ).toBe(3);
+});
