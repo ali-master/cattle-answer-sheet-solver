@@ -97,3 +97,38 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     });
   });
 }
+function chromeColor() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0c0c0c" : "#f8f7f2");
+}
+document.addEventListener("themechange", chromeColor);
+chromeColor();
+
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+if (!motion.matches && typeof Element.prototype.animate === "function") {
+  function reveal(elements: NodeListOf<Element>, masked = false) {
+    if (motion.matches) return;
+    elements.forEach((element, index) => {
+      element.animate([
+        { opacity: 0, transform: masked ? "translateY(92%)" : "translateY(14px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ], { duration: masked ? 830 : 610, delay: index * 75, fill: "backwards", easing: "cubic-bezier(.16,1,.3,1)" });
+    });
+  }
+  reveal(document.querySelectorAll("#capture-title .line-mask > span"), true);
+  reveal(document.querySelectorAll("[data-entrance]"));
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        if (entry.target.id === "waiting") entry.target.classList.add("is-visible");
+        else reveal(entry.target.querySelectorAll(".line-mask > span"), true);
+        observer.unobserve(entry.target);
+      }
+    });
+    observer.observe(document.querySelector(".review-intro")!);
+    observer.observe(document.getElementById("waiting")!);
+  }
+  motion.addEventListener("change", () => {
+    if (motion.matches) document.getAnimations().forEach(animation => animation.cancel());
+  });
+}
