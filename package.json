@@ -6,6 +6,9 @@
     "dev": "bun run build && bun --watch src/index.ts",
     "start": "bun run build && bun src/index.ts",
     "build": "bun build.ts",
+    "android:apk": "./android/gradlew -p android :app:assembleRelease",
+    "android:aab": "./android/gradlew -p android :app:bundleRelease",
+    "android:release": "./android/gradlew -p android :app:assembleRelease :app:bundleRelease",
     "test": "bun test tests/api.test.ts tests/cattell.test.ts",
     "typecheck": "tsc --noEmit",
     "test:e2e": "bun run build && playwright test"
