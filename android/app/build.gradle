@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' version '9.0.1' }
+
+def signingFile = new File(System.getenv('CATTLE_SIGNING_PROPERTIES') ?: new File(System.getProperty('user.home'), '.local/share/cattle-twa/release.properties').path)
+def signing = new Properties()
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
+android {
+    namespace 'dev.usestrict.cattle'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'dev.usestrict.cattle'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (signingFile.exists()) {
+            release {
+                storeFile file(signing.getProperty('storeFile'))
+                storePassword signing.getProperty('storePassword')
+                keyAlias signing.getProperty('keyAlias')
+                keyPassword signing.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (signingFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}
