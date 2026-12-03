@@ -1,0 +1,119 @@
+#factor-report {
+  --band-low: #81649b;
+  --band-middle: #49775b;
+  --band-high: #9c701f;
+  --band-unknown: #747770;
+  --plot-label: #343c33;
+  --plot-grid: #c7cdc1;
+  --plot-wash: rgba(73,119,91,.15);
+  --report-inset: light-dark(#f7f7f1, #1c1e1b);
+  --report-rule: color-mix(in srgb, var(--hair) 72%, var(--studio-box));
+  --scroll-thumb: light-dark(#898e7b, #76806c);
+  margin: auto;
+  width: min(1000px, calc(100% - 32px));
+  max-width: none;
+  max-height: min(91dvh, 1180px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--studio-box);
+  border: 1px solid var(--hair);
+  border-radius: 24px;
+  box-shadow: 0 30px 95px #0004;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme=dark] #factor-report {
+  --band-low: #c2add8;
+  --band-middle: #a7d5b1;
+  --band-high: #e2c47e;
+  --band-unknown: #92988d;
+  --plot-label: #e3e7d9;
+  --plot-grid: #4a5148;
+  --plot-wash: rgba(167,213,177,.15);
+}
+#factor-report[open] { display: flex; flex-direction: column; }
+#factor-report::backdrop { background: rgb(10 12 10 / .64); }
+html:has(#factor-report[open]) { overflow: hidden; }
+
+.factor-header, .report-identity, .atlas-head, .atlas-identity,
+.atlas-metrics, #atlas-review, .chart-card figcaption, #band-legend li {
+  display: flex;
+  align-items: center;
+}
+.factor-header {
+  position: relative;
+  flex: none;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(14px, 2.2vw, 26px);
+  color: var(--ink);
+  background: var(--studio-box);
+  border-bottom: 1px solid var(--hair);
+}
+.factor-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 4% auto;
+  height: 2px;
+  background: var(--prism);
+  mask-image: linear-gradient(90deg, transparent, black 24% 76%, transparent);
+}
+.report-identity { gap: 12px; }
+.report-identity > i, .chart-card figcaption > i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--hair);
+  border-radius: 13px;
+  background: var(--report-inset);
+  color: var(--ink);
+}
+#factor-title { font-size: clamp(19px, 2.3vw, 28px); font-weight: 680; line-height: 1.5; }
+.factor-header p, .atlas-head p, .atlas-identity p, .atlas-metrics dt, .chart-foot, .ring-center small {
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.factor-header form { flex: none; }
+.factor-header button, #atlas-review button {
+  min-height: 40px;
+  padding: 5px 13px;
+  border: 1px solid var(--hair);
+  border-radius: 99px;
+  background: var(--studio-box);
+  color: var(--ink);
+}
+.factor-header button:hover, #atlas-review button:hover { border-color: var(--soft); background: var(--report-inset); }
+.factor-header button i svg { width: 15px; height: 15px; }
+#factor-report :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.factor-content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--report-inset);
+  padding: clamp(14px, 2.1vw, 26px);
+}
+#factor-report .factor-content:focus-visible { outline-offset: -3px; }
+@supports selector(::-webkit-scrollbar) {
+  .factor-content { scrollbar-color: auto; scrollbar-width: auto; }
+  .factor-content::-webkit-scrollbar { width: 12px; }
+  .factor-content::-webkit-scrollbar-track { background: var(--report-inset); }
+  .factor-content::-webkit-scrollbar-thumb {
+    border: 3px solid var(--report-inset);
+    border-radius: 99px;
+    background: linear-gradient(to bottom, var(--scroll-thumb),
+      color-mix(in srgb, var(--scroll-thumb) 76%, var(--band-middle))) padding-box;
+  }
+  .factor-content::-webkit-scrollbar-thumb:hover { background: var(--soft) padding-box; }
+}
+@media (forced-colors: active) {
+  .factor-content { scrollbar-color: auto; }
+  .factor-content::-webkit-scrollbar-track { background: Canvas; }
+  .factor-content::-webkit-scrollbar-thumb { background: ButtonText; border-color: Canvas; }
+}
+
