@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "lang": "fa",
+  "dir": "rtl",
+  "name": "خوانش پاسخ‌نامهٔ کتل",
+  "short_name": "خوانش کتل",
+  "description": "خواندن پاسخ‌نامه از تصویر، مرور و تصحیح پاسخ‌ها و تحلیل فرم ۱۸۷ سؤالی کتل",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c0c0c",
+  "theme_color": "#0c0c0c",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "خواندن پاسخ‌نامه", "url": "/#reader"},
+    {"name": "مرور نتیجهٔ ذخیره‌شده", "url": "/#results"}
+  ]
+}
