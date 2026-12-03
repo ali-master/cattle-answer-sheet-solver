@@ -210,3 +210,67 @@ html:has(#factor-report[open]) { overflow: hidden; }
 #atlas-review button { min-height: 32px; font-size: 12px; font-weight: 550; }
 #atlas-review span { padding-inline: 5px; }
 
+#factor-charts { margin-block: 14px; }
+.chart-overview, #score-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.chart-overview { grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); }
+.chart-card { margin: 0; }
+.chart-card figcaption { gap: 9px; }
+.chart-card figcaption > i { width: 30px; height: 30px; border-radius: 9px; }
+.chart-card figcaption svg { width: 16px; height: 16px; }
+.chart-card h3 { font-size: 17px; font-weight: 650; }
+.profile-chart .chart-foot { text-align: center; }
+.radar-frame, .ring-frame { position: relative; margin-inline: auto; }
+.radar-frame { width: 100%; height: 255px; margin-block: 10px 6px; }
+.ring-frame { width: 148px; height: 148px; margin-block: 15px; }
+.ring-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; }
+.ring-center strong { font-size: 32px; font-weight: 680; line-height: 1.25; }
+#band-legend { display: grid; gap: 4px; }
+#band-legend li { gap: 8px; font-size: 12px; color: var(--soft); }
+#band-legend li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); }
+#band-legend strong { margin-inline-start: auto; color: var(--ink); }
+.ranking { margin-top: 14px; }
+.ranking figcaption { justify-content: space-between; margin-bottom: 16px; }
+#score-bars { gap: 8px 26px; }
+.rank-row { display: grid; grid-template-columns: minmax(92px, 1.2fr) 1fr 18px; gap: 8px; align-items: center; font-size: 12px; }
+.rank-row bdi { color: var(--soft); }
+.rank-row strong { text-align: end; }
+.rank-track { height: 6px; overflow: hidden; border-radius: 6px; background: var(--report-inset); }
+.rank-track i { display: block; height: 100%; background: var(--signal); border-radius: inherit; transform-origin: right; }
+#chart-exclusions:not([hidden]) { margin-top: 12px; }
+#factor-data { padding: 12px 16px; }
+#factor-data summary { cursor: pointer; font-size: 14px; font-weight: 620; }
+.factor-table { width: 100%; border-collapse: collapse; margin-block-start: 12px; font-size: 13px; }
+.factor-table td, .factor-table th { padding: 8px 4px; border-bottom: 1px solid var(--report-rule); text-align: center; }
+.factor-table th:first-child { text-align: start; }
+.factor-table thead, .factor-table tbody tr:nth-child(even) { background: var(--report-inset); }
+.factor-table bdi { display: inline-block; min-width: 1.8em; color: var(--soft); }
+#factor-summary, #factor-notes { font-size: 13px; line-height: 1.9; }
+#factor-notes:not(:empty), #factor-summary:not([hidden]) { padding: 12px; border-radius: 12px; background: var(--report-inset); }
+#factor-notes:not(:empty) { margin-top: 14px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #factor-report[open] { animation: report-in .22s ease-out; }
+  .rank-track i { animation: grow-score .6s cubic-bezier(.15,.78,.28,1) both; }
+  @keyframes grow-score { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes report-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+}
+@media (max-width: 760px) {
+  #atlas-keys { grid-template-columns: repeat(9, minmax(0,1fr)); }
+  #atlas-keys i { height: 35px; }
+}
+@media (max-width: 620px) {
+  #factor-report { max-height: 94dvh; width: calc(100% - 16px); border-radius: 18px; }
+  .chart-overview, #score-bars { grid-template-columns: minmax(0,1fr); }
+  .atlas-metrics { width: 100%; justify-content: space-between; }
+  .report-identity { gap: 8px; }
+  .report-identity > i { width: 32px; height: 32px; border-radius: 9px; }
+  .factor-header button { padding-inline: 9px; }
+  .atlas-head p, .factor-header p { font-size: 11px; }
+  .factor-table { font-size: 12px; }
+  .factor-table th, .factor-table td { padding: 6px 2px; }
+  .radar-frame { height: 235px; }
+}
+@media (max-width: 420px) {
+  #atlas-keys { grid-template-columns: repeat(6, minmax(0,1fr)); }
+  .factor-content { padding: 10px; }
+}
