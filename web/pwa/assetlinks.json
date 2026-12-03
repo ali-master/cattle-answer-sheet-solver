@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.usestrict.cattle",
+      "sha256_cert_fingerprints": [
+        "31:63:7F:3C:7B:59:49:D5:7F:44:E2:2C:C7:E5:CF:E4:40:D9:07:C8:9D:CA:CA:05:01:7F:29:65:69:56:D0:EC"
+      ]
+    }
+  }
+]
