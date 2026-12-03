@@ -6,7 +6,7 @@
     "dev": "bun run build && bun --watch src/index.ts",
     "start": "bun run build && bun src/index.ts",
     "build": "bun build.ts",
-    "test": "bun test tests/api.test.ts",
+    "test": "bun test tests/api.test.ts tests/cattell.test.ts",
     "typecheck": "tsc --noEmit",
     "test:e2e": "bun run build && playwright test"
   },
