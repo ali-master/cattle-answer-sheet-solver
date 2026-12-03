@@ -24,3 +24,47 @@ for (const choice of sampleChoices) choice.onclick = () => {
     : "پاسخ نمونه خالی است.";
 };
 
+interface InstallPrompt extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+const installGuide = document.querySelector<HTMLDialogElement>("#install-guide")!;
+const installButtons = document.querySelectorAll<HTMLButtonElement>("[data-install]");
+const standalone = matchMedia("(display-mode: standalone)");
+let installPrompt: InstallPrompt | null = null;
+let installed = false;
+function updateInstallButtons() {
+  const hide = installed || standalone.matches || document.referrer.startsWith("android-app://dev.usestrict.cattle");
+  for (const button of installButtons) button.hidden = hide;
+}
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  installPrompt = event as InstallPrompt;
+});
+window.addEventListener("appinstalled", () => {
+  installed = true;
+  installPrompt = null;
+  if (installGuide.open) installGuide.close();
+  updateInstallButtons();
+});
+standalone.addEventListener("change", updateInstallButtons);
+updateInstallButtons();
+for (const button of installButtons) button.onclick = async () => {
+  if (menu.open) menu.close();
+  if (installPrompt) {
+    const prompt = installPrompt;
+    installPrompt = null;
+    try {
+      await prompt.prompt();
+      await prompt.userChoice;
+      return;
+    } catch { /* The browser may have withdrawn its install prompt. */ }
+  }
+  const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  document.getElementById("install-steps")!.textContent = appleMobile
+    ? "در Safari منوی اشتراک‌گذاری (Share) را باز کنید و «افزودن به صفحهٔ اصلی» (Add to Home Screen) را بزنید."
+    : "در منوی مرورگر یا کنار نوار آدرس، گزینهٔ نصب برنامه یا افزودن به صفحهٔ اصلی را انتخاب کنید. اگر این گزینه را نمی‌بینید، صفحه را در Chrome یا Edge باز کنید.";
+  installGuide.showModal();
+};
+
