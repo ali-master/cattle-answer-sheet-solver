@@ -13,7 +13,7 @@ cp .env.example .env
 bun run dev
 ```
 
-Open http://localhost:3000. For a normal start use `bun start`. Both commands rebuild the frontend. Development mode watches the backend. After editing frontend files, run `bun run build` and refresh the page.
+Open http://localhost:3000. For a normal start use `bun start`. Both commands rebuild the frontend. Development mode watches the backend. After editing frontend files, run `bun run build` and reload. If a service worker already controls the page, accept the update when prompted or close and reopen all app tabs.
 
 ## Model configuration
 
@@ -68,6 +68,12 @@ bun run test:e2e
 Set CHROMIUM_PATH to use an existing Chromium executable. Browser tests run a local test-only server with simulated inference at mobile and desktop widths. They cover preview, explicit submission, retry, filtering, clipboard and download. API checks cover image formats, orientation, corrupt or oversized files, ambiguous and empty answers, duplicate rows and invalid model values.
 
 The regression fixture in `tests/fixtures/rows-1-5.png` contains only the first five rows and their column labels from the second supplied sample. Visual inspection places question 5's tick in the Jim column (3). With OPENAI_API_KEY configured, the API suite sends this crop to the configured model and checks that result. Without a key, the live test is skipped. The mock data is confined to tests.
+
+## Install the web app
+
+Serve the app over HTTPS at `https://cattle.usestrict.dev`. Loopback addresses also support service workers for local development. Use **نصب برنامه** in the header or mobile menu. On iPhone or iPad, open the site in Safari and use **Share → Add to Home Screen**. The first online visit installs a revisioned copy of the interface, Persian font, local icons and scoring/chart code.
+
+After the service worker finishes installing, reopen the app offline to review and edit the last saved sheet, open its factor charts, or export the full JSON. A new extraction needs network access. The worker only caches allowlisted public interface files. Uploaded images and API traffic bypass its cache. The existing browser review uses localStorage and can be removed with **پاک کردن نتیجه**. When an update is ready the app offers to reload. Closing all app tabs also lets the next version activate.
 
 ## Docker deployment
 
