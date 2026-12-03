@@ -1,3 +1,4 @@
+import { shellFiles } from "./shell-assets";
 import { Elysia } from "elysia";
 import { ApiError, extract, readModel } from "./api";
 import { resolve } from "node:path";
@@ -65,15 +66,18 @@ export function createApp(model: Parameters<typeof extract>[1] = readModel) {
       { parse: "none" },
     )
     .get("/healthz", () => "ok")
-    .get("/", () => Bun.file(resolve(dist, "index.html")))
-    .get("/:asset", ({ params, status }) => {
-      if (
-        !["app.js", "styles.css", "font.woff2", "icons.svg"].includes(
-          params.asset,
-        )
-      )
-        return status(404);
-      return Bun.file(resolve(dist, params.asset));
+    .get("/.well-known/assetlinks.json", () => Bun.file(resolve(dist, "assetlinks.json"), { type: "application/json" }))
+    .get("/", ({ set }) => {
+      set.headers["cache-control"] = "no-cache";
+      return Bun.file(resolve(dist, "index.html"));
+    })
+    .get("/:asset", ({ params, status, set }) => {
+      const file = params.asset;
+      if (file !== "sw.js" && !shellFiles.some(name => name === file)) return status(404);
+      set.headers["cache-control"] = "no-cache";
+      if (file === "manifest.webmanifest")
+        return Bun.file(resolve(dist, file), { type: "application/manifest+json" });
+      return Bun.file(resolve(dist, file));
     });
 }
 if (import.meta.main) {
