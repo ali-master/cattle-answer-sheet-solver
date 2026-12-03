@@ -137,3 +137,37 @@ test("configured one-second model deadline returns HTTP 504", async () => {
     else Bun.env.MODEL_TIMEOUT_SECONDS = previous;
   }
 });
+
+test.skipIf(!Bun.env.OPENAI_API_KEY)(
+  "live extraction distinguishes cancelled alternatives, reinforced ticks and unresolved marks",
+  async () => {
+    const panel = Bun.file(
+      new URL("./fixtures/corrected-ticks.png", import.meta.url),
+    );
+    const res = await createApp().handle(request(panel));
+    expect(res.status).toBe(200);
+    const { answers } = await res.json();
+    // Original labelled columns plus one blank and one synthetic two-clean-tick control.
+    const expected = [
+      [6, 1],
+      [53, null],
+      [79, 3],
+      [106, 2],
+      [122, 3],
+      [134, 2],
+      [138, 3],
+      [150, 2],
+      [162, 1],
+      [177, null],
+    ];
+    expect(answers).toEqual(
+      expected.map(([question, value]) => ({
+        question,
+        value,
+        status:
+          value !== null ? "answered" : question === 53 ? "blank" : "uncertain",
+      })),
+    );
+  },
+  120_000,
+);
