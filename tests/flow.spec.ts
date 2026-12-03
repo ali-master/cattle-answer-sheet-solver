@@ -195,3 +195,63 @@ test("Cattell results match the legacy all-Alef report and follow a correction",
   await expect(page.locator("#factor-notes")).toContainText("۵");
   await expect(rows.nth(1).locator("td").nth(2)).toHaveText("۱");
 });
+
+test("chart values follow reviewed answers and the theme persists", async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/");
+  const theme = page.locator(".studio-nav .theme-switch");
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+  await theme.click();
+  await page.reload();
+  await expect(theme).toHaveAttribute("aria-pressed", "false");
+  await page.evaluate(() => {
+    const answers = Array.from({ length: 187 }, (_, i) => ({
+      question: i + 1,
+      value: 1,
+      status: "answered",
+    }));
+    localStorage.setItem(
+      "answer-sheet:review:v1",
+      JSON.stringify({ id: "theme-chart", result: { answers, warnings: [] } }),
+    );
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "نتایج", exact: true }).click();
+  await expect(page.locator("#profile-radar")).toBeVisible();
+  await expect(page.locator("#score-ring")).toBeVisible();
+  await expect(page.locator("#charted-count")).toHaveText("۱۶");
+  await expect(page.locator(".rank-row")).toHaveCount(16);
+  await expect(page.locator("#band-legend strong")).toHaveText([
+    "۳",
+    "۱۳",
+    "۰",
+    "۰",
+  ]);
+  await expect(page.locator("#factor-report .theme-switch")).toHaveCount(0);
+  const ringImage = () => page.locator("canvas#score-ring").evaluate(
+    canvas => (canvas as HTMLCanvasElement).toDataURL(),
+  );
+  const lightRing = await ringImage();
+  await page.locator("#atlas-keys [data-code=V]").click();
+  const second = await context.newPage();
+  await second.goto("/");
+  await second.locator(".studio-nav .theme-switch").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect.poll(async () => (await ringImage()) !== lightRing).toBe(true);
+  await expect(page.locator("#atlas-code")).toHaveText("V");
+  expect(
+    await page
+      .locator(".rank-track i")
+      .first()
+      .evaluate((n) => getComputedStyle(n).animationName),
+  ).toBe("none");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "سؤال ۵، خالی", exact: true }).click();
+  await page.getByRole("button", { name: "نتایج", exact: true }).click();
+  await expect(page.locator("#charted-count")).toHaveText("۱۵");
+  await expect(page.locator("#chart-exclusions")).toContainText("C");
+  await expect(page.locator(".rank-row")).toHaveCount(15);
+});
