@@ -38,6 +38,16 @@ Send one multipart field named `file` to `POST /api/extract`. The server decodes
 
 The extraction rules live in `src/prompt.ts`. Values 1, 2 and 3 represent Alef, Beh and Jim respectively. Blank and uncertain rows carry null. The server rejects duplicate numbers and incompatible status/value pairs, and sorts the validated rows by their printed question number. Coverage warnings accompany partial sheets.
 
+## Cattell results
+
+After extraction or restoring a saved review, choose **نتایج** (Results) to score the current answers locally. All questions in the sheet participate regardless of the active review filter. Edits take effect when the report opens. The JSON export retains its original answers-and-warnings format.
+
+The scoring key and Persian factor order come from the public [legacy application's source map](https://cattle-rxpkbxutvs.now.sh/static/js/app.6bcccec501abe5e71429.js.map), specifically the Vuex question, category and Iranian norm tables, mutations and getters. The recovered key assigns each of 187 printed question numbers to one of 16 primary factors or the three-item V validity scale. Each option has its own point value. The report sums the keyed points per scale, then looks up the first inclusive interval in that scale’s norm table. The legacy “Questions” column held the maximum raw score; the report labels this separately from actual question coverage. The interval ceiling is the upper raw-score bound of the matching norm row.
+
+Only numeric, inclusive norm intervals participate in lookup. For raw zero on B, G and V the numeric intervals specify balance 1; the deployed scorer incorrectly returned 10, 9 and 8 by comparing null endpoints as zero. All other raw scores retain their legacy balance. The legacy UI supplied Alef for every unentered item. The reader instead withholds the raw score and balance for any scale with a missing, blank or uncertain item, and lists the pending question numbers. The tables reproduce this particular deployment's scoring and norms; their underlying clinical validation was not documented in the recovered code.
+
+The report charts show the 16 primary factors as a radial profile, a score-band distribution and a descending bar chart. The validity scale stays in the detailed table. Scales without a balance are counted separately from the numerical bands. Charts respect reduced-motion preferences. The dashboard follows the system color scheme until the user chooses a theme, then saves that choice locally and shares it across tabs.
+
 ## Verification
 
 ```sh
