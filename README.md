@@ -48,6 +48,14 @@ Only numeric, inclusive norm intervals participate in lookup. For raw zero on B,
 
 The report charts show the 16 primary factors as a radial profile, a score-band distribution and a descending bar chart. The validity scale stays in the detailed table. Scales without a balance are counted separately from the numerical bands. Charts respect reduced-motion preferences. The dashboard follows the system color scheme until the user chooses a theme, then saves that choice locally and shares it across tabs.
 
+## Evaluate OCR against a reviewed sheet
+
+Compare complete JSON exports using printed question numbers. Each reference row must match both its status and its value. Missing rows count as mismatches, and unexpected rows are reported separately. The report includes exact matches by status and Cattell factor changes. Use an independently verified human reference to measure accuracy; a visually transcribed model reference measures agreement.
+
+```sh
+bun scripts/evaluate-ocr.ts reference.json full.json blocks.json
+```
+
 ## Verification
 
 ```sh
