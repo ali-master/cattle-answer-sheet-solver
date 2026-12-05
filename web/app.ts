@@ -29,7 +29,9 @@ for (const icon of document.querySelectorAll<HTMLElement>("[data-icon]"))
     icon.dataset.icon +
     '"></use></svg>';
 function sync() {
-  for (const id of ["pick", "snap", "remove", "apply-update"]) btn(id).disabled = busy;
+  for (const id of ["pick", "snap", "remove"]) btn(id).disabled = busy;
+  const update = btn("apply-update");
+  update.disabled = busy || update.getAttribute("aria-busy") === "true";
   btn("submit").disabled = busy || !selected || !navigator.onLine;
   el("network-status").hidden = navigator.onLine;
   btn("submit").querySelector("span")!.textContent = busy

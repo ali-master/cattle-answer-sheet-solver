@@ -73,7 +73,9 @@ The regression fixture in `tests/fixtures/rows-1-5.png` contains only the first 
 
 Serve the app over HTTPS at `https://cattle.usestrict.dev`. Loopback addresses also support service workers for local development. Use **نصب برنامه** in the header or mobile menu. On iPhone or iPad, open the site in Safari and use **Share → Add to Home Screen**. The first online visit installs a revisioned copy of the interface, Persian font, local icons and scoring/chart code.
 
-After the service worker finishes installing, reopen the app offline to review and edit the last saved sheet, open its factor charts, or export the full JSON. A new extraction needs network access. The worker only caches allowlisted public interface files. Uploaded images and API traffic bypass its cache. The existing browser review uses localStorage and can be removed with **پاک کردن نتیجه**. When an update is ready the app offers to reload. Closing all app tabs also lets the next version activate.
+After the service worker finishes installing, reopen the app offline to review and edit the last saved sheet, open its factor charts, or export the full JSON. A new extraction needs network access. The worker only caches allowlisted public interface files. Uploaded images and API traffic bypass its cache. The existing browser review uses localStorage and can be removed with **پاک کردن نتیجه**.
+
+Once the service worker has cached the complete new shell, a toast offers **به‌روزرسانی** to reload the current tab or **بعداً** to continue reviewing. The page and worker share a build revision, so if another tab activates an update, an older tab can still offer to reload while preserving its selected photo until confirmed. The app checks for updates when it returns to the foreground, reconnects, and once an hour while visible. Closing all app tabs lets a waiting version activate automatically.
 
 ## Android Trusted Web Activity
 

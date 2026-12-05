@@ -10,7 +10,6 @@ const result = await Bun.build({
 });
 if (!result.success) throw new AggregateError(result.logs);
 await Bun.$`bunx --no-install tailwindcss -i web/index.css -o build/styles.css --minify`;
-await copyFile("web/index.html", "build/index.html");
 await copyFile(
   "node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2",
   "build/font.woff2",
@@ -70,10 +69,13 @@ for (const name of [...shellFiles.filter(name => !["app.js", "styles.css", "font
 }
 const shellPaths = ["/", ...shellFiles.map(file => "/" + file)];
 const worker = await Bun.file("web/pwa/sw.js").text();
-const revision = createHash("sha256").update(worker);
-for (const file of ["index.html", ...shellFiles]) {
+const html = await Bun.file("web/index.html").text();
+const revision = createHash("sha256").update(worker).update("index.html").update(html);
+for (const file of shellFiles) {
   revision.update(file).update(await Bun.file("build/" + file).bytes());
 }
+const cacheName = "cattell-shell-" + revision.digest("hex").slice(0, 20);
+await Bun.write("build/index.html", html.replace("__SHELL_CACHE__", cacheName));
 await Bun.write("build/sw.js", worker
-  .replace("__SHELL_CACHE__", "cattell-shell-" + revision.digest("hex").slice(0, 20))
+  .replace("__SHELL_CACHE__", cacheName)
   .replace("__SHELL_PATHS__", JSON.stringify(shellPaths)));

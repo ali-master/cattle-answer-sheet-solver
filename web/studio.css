@@ -127,8 +127,32 @@ body { background:var(--studio-bg); color:var(--ink); -webkit-font-smoothing:ant
   .photo-guide { margin-top:35px; }
   .review-stage { padding-inline:12px; }
 }
-.update-offer { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:9px; padding:8px; background:var(--studio-box); font-size:13px; }
-.update-offer button { font-size:12px; }
+.update-offer {
+  position:fixed; z-index:20;
+  inset-inline-start:max(16px, env(safe-area-inset-right));
+  bottom:max(16px, env(safe-area-inset-bottom));
+  width:max-content; max-width:calc(100% - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)));
+  display:flex; align-items:flex-start; gap:12px; padding:16px;
+  background:var(--studio-box); color:var(--ink); border:1px solid var(--hair);
+  border-radius:20px; box-shadow:0 10px 38px light-dark(#26271829,#0008);
+}
+.update-emblem {
+  display:grid; place-items:center; flex:none; width:38px; height:38px;
+  border-radius:13px; background:var(--prism); color:#20251d;
+}
+.update-emblem svg { width:20px; height:20px; }
+.update-offer strong { font-size:15px; }
+.update-offer p { margin:3px 0 10px; font-size:13px; color:var(--soft); }
+.update-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.update-actions button { min-height:40px; padding:5px 16px; border-radius:99px; }
+#apply-update { background:var(--ink); color:var(--studio-bg); border-color:transparent; }
+#defer-update { background:transparent; color:var(--soft); border-color:var(--hair); }
+.update-actions button:hover:enabled { filter:brightness(.9); }
+.update-actions button:disabled { opacity:.65; }
+@media (prefers-reduced-motion:no-preference) {
+  .update-offer:not([hidden]) { animation:update-arrive .25s ease-out both; }
+  @keyframes update-arrive { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+}
 #waiting { display:grid; justify-content:stretch; align-items:start; gap:16px; max-width:790px; margin:auto; }
 .sample-head { display:flex; align-items:center; gap:15px; }
 .sample-row { display:flex; align-items:center; flex-wrap:wrap; gap:7px; padding:16px; background:var(--review-inset); border:1px solid var(--line); border-radius:14px; }

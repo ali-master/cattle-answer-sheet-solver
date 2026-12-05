@@ -1,3 +1,4 @@
+import "./pwa-updates";
 import { createAnswerTick } from "./answer-tick";
 
 const menu = document.querySelector<HTMLDialogElement>("#mobile-nav")!;
@@ -68,35 +69,6 @@ for (const button of installButtons) button.onclick = async () => {
   installGuide.showModal();
 };
 
-if ("serviceWorker" in navigator && window.isSecureContext) {
-  window.addEventListener("load", () => {
-    const updates = document.querySelector<HTMLElement>("#update-offer")!;
-    const apply = document.querySelector<HTMLButtonElement>("#apply-update")!;
-    let requested = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (requested) location.reload();
-      else updates.hidden = true;
-    });
-    navigator.serviceWorker.register("/sw.js").then(registration => {
-      function offer() {
-        updates.hidden = !(navigator.serviceWorker.controller && registration.waiting);
-      }
-      offer();
-      registration.addEventListener("updatefound", () => {
-        registration.installing?.addEventListener("statechange", offer);
-      });
-      apply.onclick = () => {
-        if (!registration.waiting || document.getElementById("drop")?.getAttribute("aria-busy") === "true") return;
-        if (!document.getElementById("preview")?.hidden &&
-            !window.confirm("برای به‌روزرسانی، صفحه دوباره باز می‌شود و تصویر انتخاب‌شده پاک خواهد شد. ادامه می‌دهید؟")) return;
-        requested = true;
-        registration.waiting.postMessage("activate-update");
-      };
-    }).catch(() => {
-      // The online reader also works when the browser restricts local storage.
-    });
-  });
-}
 function chromeColor() {
   const dark = document.documentElement.dataset.theme === "dark";
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0c0c0c" : "#f8f7f2");

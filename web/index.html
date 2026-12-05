@@ -2,6 +2,7 @@
 <html lang="fa" dir="rtl">
   <head>
     <meta charset="utf-8" />
+    <meta name="app-revision" content="__SHELL_CACHE__" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>خوانش پاسخ‌نامهٔ کتل</title>
     <meta name="theme-color" content="#0c0c0c" />
@@ -39,8 +40,17 @@
         </div>
       </div>
     </header>
-    <aside id="update-offer" class="update-offer" aria-label="به‌روزرسانی برنامه" hidden>
-      <span>نسخهٔ جدید خوانش کتل آماده است.</span><button type="button" id="apply-update">بازخوانی و به‌روزرسانی</button>
+    <div id="update-announcement" class="sr-only" role="status" aria-atomic="true"></div>
+    <aside id="update-offer" class="update-offer" aria-labelledby="update-title" hidden>
+      <i class="update-emblem" data-icon="refresh-cw" aria-hidden="true"></i>
+      <div>
+        <strong id="update-title">نسخهٔ تازهٔ خوانش کتل آماده است</strong>
+        <p>با به‌روزرسانی، برنامه دوباره باز می‌شود.</p>
+        <div class="update-actions">
+          <button type="button" id="apply-update">به‌روزرسانی</button>
+          <button type="button" id="defer-update">بعداً</button>
+        </div>
+      </div>
     </aside>
     <main>
       <section class="capture-stage" aria-labelledby="capture-title">
