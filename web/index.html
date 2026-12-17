@@ -61,6 +61,16 @@
             <span class="line-mask"><span>الگوی شخصیت را ببینید.</span></span>
           </h1>
           <p class="lead" data-entrance>از تصویر برگه تا گزارش کتل؛ پاسخ‌ها را مرور و اصلاح کنید و تراز هر عامل را ببینید.</p>
+          <div class="mode-tabs" role="group" aria-label="نوع خوانش">
+            <button id="solo-mode" aria-pressed="true">فردی</button>
+            <button id="pair-mode" aria-pressed="false"><i data-icon="layers"></i>زوجین</button>
+          </div>
+          <section id="pair" hidden aria-label="پاسخ‌نامه‌های زوجین">
+            <div class="pair-cards"></div>
+            <button id="pair-read">خواندن هر دو پاسخ‌نامه</button>
+            <p class="privacy">با زدن دکمهٔ خواندن، فقط تصاویر برای ارائه‌دهندهٔ مدل ارسال می‌شوند.</p>
+            <p id="pair-status" role="status"></p>
+          </section>
           <div class="reader-shell" id="reader" data-entrance>
             <div class="reader-box" id="drop">
               <div id="empty" class="file-face">
@@ -89,6 +99,25 @@
         </div>
         <a class="next-section" href="#results"><span>مرور پاسخ‌ها</span><i data-icon="arrow-down"></i></a>
       </section>
+      <section id="pair-review" hidden>
+        <div class="pair-toolbar"><h2>مرور پاسخ‌های زوجین</h2>
+          <div class="report-date" role="group" aria-label="تاریخ شمسی گزارش">
+            تاریخ گزارش
+            <select id="report-day" aria-label="روز"></select>
+            <select id="report-month" aria-label="ماه"></select>
+            <select id="report-year" aria-label="سال"></select>
+          </div>
+          <button id="pair-pdf">پیش‌نمایش گزارش زوجین</button>
+        </div>
+        <div id="pair-message" role="status"></div>
+        <div id="pair-legend"></div>
+        <div id="pair-chart"></div>
+        <div id="pair-grid"></div>
+      </section>
+      <dialog id="pair-preview" class="studio-dialog">
+        <div class="pair-toolbar"><button id="pair-close">بستن</button><a id="pair-download" download="cattell-couple.pdf">دانلود PDF</a></div>
+        <img alt="پیش‌نمایش گزارش تحلیلی زوجین" />
+      </dialog>
       <div class="review-stage">
         <div class="review-intro">
           <h2><span class="line-mask"><span>از هر پاسخ،</span></span><span class="line-mask"><span>تا تراز هر عامل.</span></span></h2>

@@ -1,3 +1,4 @@
+import { describePair, makeReport } from "./couple-report";
 import { shellFiles } from "./shell-assets";
 import { Elysia } from "elysia";
 import { ApiError, extract, readModel } from "./api";
@@ -65,6 +66,24 @@ export function createApp(model: Parameters<typeof extract>[1] = readModel) {
       },
       { parse: "none" },
     )
+    .post("/api/couple-report", async ({ request, set }) => {
+      set.headers["cache-control"] = "no-store";
+      let report;
+      try {
+        const bytes = await request.arrayBuffer();
+        if (bytes.byteLength > 128 * 1024) return new Response(null, { status: 413 });
+        report = describePair(JSON.parse(new TextDecoder().decode(bytes)));
+      } catch {
+        set.status = 400;
+        return { error: "نام‌های متمایز و پاسخ‌های فرم ۱۸۷ سؤالی را بررسی کنید." };
+      }
+      try {
+        return await makeReport(report);
+      } catch {
+        set.status = 500;
+        return { error: "ساخت گزارش انجام نشد. دوباره تلاش کنید." };
+      }
+    }, { parse: "none" })
     .get("/healthz", () => "ok")
     .get("/.well-known/assetlinks.json", () => Bun.file(resolve(dist, "assetlinks.json"), { type: "application/json" }))
     .get("/", ({ set }) => {

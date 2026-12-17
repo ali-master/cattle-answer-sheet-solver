@@ -81,9 +81,9 @@ function connectUpdates(registration: ServiceWorkerRegistration) {
   };
   apply.onclick = () => {
     const worker = availableUpdate();
-    if (!worker || applying || document.getElementById("drop")?.getAttribute("aria-busy") === "true") return;
-    if (!document.getElementById("preview")?.hidden &&
-        !window.confirm("برای به‌روزرسانی، صفحه دوباره باز می‌شود و تصویر انتخاب‌شده پاک خواهد شد. ادامه می‌دهید؟")) return;
+    if (!worker || applying || document.querySelector('#drop[aria-busy="true"], #pair[aria-busy="true"], #pair-review[aria-busy="true"]')) return;
+    if (document.querySelector("#preview:not([hidden]), .pair-upload img:not([hidden])") &&
+        !window.confirm("برای به‌روزرسانی، صفحه دوباره باز می‌شود و تصاویر انتخاب‌شده و ویرایش‌های زوجین پاک خواهند شد. ادامه می‌دهید؟")) return;
     if (worker === workers.controller) {
       location.reload();
       return;

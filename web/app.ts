@@ -1,3 +1,4 @@
+import { setupCouple } from "./couple";
 import "./theme";
 import "./studio";
 import { createAnswerTick } from "./answer-tick";
@@ -491,3 +492,12 @@ try {
 } catch {
   /* Storage may be unavailable or malformed. */
 }
+
+setupCouple((sheet, review) => {
+  report.showModal();
+  report.querySelector(".factor-content")!.scrollTop = 0;
+  renderCattellReport(sheet, question => {
+    report.close();
+    review(question);
+  });
+});
