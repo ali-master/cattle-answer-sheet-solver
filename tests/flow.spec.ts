@@ -1,3 +1,4 @@
+import { expectReportInk } from "./report-ink";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -113,6 +114,37 @@ test("edits update filters, exports and the saved review across tabs", async ({
   await expect(second.locator("#output")).toBeHidden();
   await page.reload();
   await expect(page.locator("#output")).toBeHidden();
+});
+
+test("individual PDF previews and downloads from the mobile review", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 850 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const answers = Array.from({ length: 187 }, (_, i) => ({
+      question: i + 1,
+      value: i === 52 ? null : 2,
+      status: i === 52 ? "blank" : "answered",
+    }));
+    localStorage.setItem(
+      "answer-sheet:review:v1",
+      JSON.stringify({ id: "layout-test", result: { answers, warnings: [] } }),
+    );
+  });
+  await page.reload();
+  await page.locator("#single-report-day").selectOption("1");
+  const request = page.waitForRequest("**/api/report");
+  await page.locator("#individual-pdf").click();
+  const body = (await request).postDataJSON();
+  expect(body.date.day).toBe(1);
+  expect(body.sheet.answers[52].status).toBe("blank");
+  await expectReportInk(page, 1);
+  const pending = page.waitForEvent("download");
+  await page.locator("#pair-download").click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe("cattell-individual.pdf");
+  expect(await file.failure()).toBeNull();
 });
 
 test("full sheet follows the five right-to-left paper blocks", async ({

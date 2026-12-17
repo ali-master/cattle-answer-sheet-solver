@@ -12,11 +12,11 @@ function element(tag: string, text: string) {
   return item;
 }
 
-function setupReportDate() {
+function setupReportDate(prefix = "") {
   const today = todayInTehran();
-  const day = get<HTMLSelectElement>("report-day");
-  const month = get<HTMLSelectElement>("report-month");
-  const year = get<HTMLSelectElement>("report-year");
+  const day = get<HTMLSelectElement>(prefix + "report-day");
+  const month = get<HTMLSelectElement>(prefix + "report-month");
+  const year = get<HTMLSelectElement>(prefix + "report-year");
   const months = "فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند".split(" ");
   months.forEach((name, i) => month.add(new Option(name, String(i + 1))));
   for (let y = today.year + 10; y >= 1300; y--) {
@@ -37,6 +37,7 @@ function setupReportDate() {
 }
 
 export function setupCouple(
+  currentSheet: () => Sheet | null,
   show: (sheet: Sheet, review: (question: number) => void) => void,
 ) {
   const read = get<HTMLButtonElement>("pair-read");
@@ -324,6 +325,53 @@ export function setupCouple(
     URL.revokeObjectURL(image.src);
     URL.revokeObjectURL(download.href);
   };
+  async function openReport(individual: boolean, payload: unknown) {
+    const response = await fetch(individual ? "/api/report" : "/api/couple-report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error);
+    const bytes = Uint8Array.from(atob(data.pdf), c => c.charCodeAt(0));
+    const blob = new Blob([data.preview], { type: "image/svg+xml" });
+    image.src = URL.createObjectURL(blob);
+    try {
+      await image.decode();
+    } catch {
+      URL.revokeObjectURL(image.src);
+      throw Error("نمایش گزارش ممکن نشد. دوباره تلاش کنید.");
+    }
+    download.href = URL.createObjectURL(
+      new Blob([bytes], { type: "application/pdf" }),
+    );
+    download.download = individual ? "cattell-individual.pdf" : "cattell-couple.pdf";
+    image.alt = individual ? "پیش‌نمایش گزارش فردی" : "پیش‌نمایش گزارش تحلیلی زوجین";
+    preview.showModal();
+    preview.scrollTop = 0;
+  }
+
+  const singleDate = setupReportDate("single-");
+  const singlePdf = get<HTMLButtonElement>("individual-pdf");
+  singlePdf.onclick = async () => {
+    const sheet = currentSheet();
+    if (!sheet) return;
+    const status = get("single-message");
+    singlePdf.disabled = true;
+    status.textContent = "در حال ساخت گزارش…";
+    get("results").inert = true;
+    try {
+      await openReport(true, { date: singleDate(), sheet });
+      status.textContent = "";
+    } catch (error) {
+      status.textContent = error instanceof Error && !(error instanceof TypeError)
+        ? error.message : "اتصال به سرور برای ساخت گزارش برقرار نشد.";
+    } finally {
+      get("results").inert = false;
+      singlePdf.disabled = false;
+    }
+  };
+
   pdf.onclick = async () => {
     pdf.disabled = true;
     get("pair-review").setAttribute("aria-busy", "true");
@@ -332,25 +380,10 @@ export function setupCouple(
     get("pair").inert = true;
     pdf.textContent = "در حال ساخت گزارش…";
     try {
-      const response = await fetch("/api/couple-report", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          date: reportDate(),
-          people: people.map((p) => ({ name: title(p), sheet: p.sheet })),
-        }),
+      await openReport(false, {
+        date: reportDate(),
+        people: people.map((p) => ({ name: title(p), sheet: p.sheet })),
       });
-      const data = await response.json();
-      if (!response.ok) throw Error(data.error);
-      const bytes = Uint8Array.from(atob(data.pdf), (c) => c.charCodeAt(0));
-      download.href = URL.createObjectURL(
-        new Blob([bytes], { type: "application/pdf" }),
-      );
-      image.src = URL.createObjectURL(
-        new Blob([data.preview], { type: "image/svg+xml" }),
-      );
-      preview.showModal();
-      preview.scrollTop = 0;
     } catch (e) {
       message.textContent =
         e instanceof Error && !(e instanceof TypeError)

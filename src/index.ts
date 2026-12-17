@@ -1,4 +1,4 @@
-import { describePair, makeReport } from "./couple-report";
+import { describeIndividual, describePair, makeReport } from "./couple-report";
 import { shellFiles } from "./shell-assets";
 import { Elysia } from "elysia";
 import { ApiError, extract, readModel } from "./api";
@@ -8,6 +8,27 @@ import { createRequestLogger, logStartup } from "./logger";
 
 const extractPath = "/api/extract";
 const dist = resolve(import.meta.dir, "../build");
+async function reportResponse(request: Request, individual: boolean) {
+  const headers = { "cache-control": "no-store" };
+  let report;
+  try {
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > 128 * 1024) return new Response(null, { status: 413, headers });
+    const input = JSON.parse(new TextDecoder().decode(bytes));
+    report = individual ? describeIndividual(input) : describePair(input);
+  } catch {
+    const error = individual
+      ? "تاریخ و پاسخ‌های فرم ۱۸۷ سؤالی را بررسی کنید."
+      : "نام‌های متمایز و پاسخ‌های فرم ۱۸۷ سؤالی را بررسی کنید.";
+    return Response.json({ error }, { status: 400, headers });
+  }
+  try {
+    return Response.json(await makeReport(report), { headers });
+  } catch {
+    return Response.json({ error: "ساخت گزارش انجام نشد. دوباره تلاش کنید." }, { status: 500, headers });
+  }
+}
+
 export function createApp(model: Parameters<typeof extract>[1] = readModel) {
   const timeoutSeconds = Number(Bun.env.MODEL_TIMEOUT_SECONDS || 180);
   if (
@@ -66,24 +87,8 @@ export function createApp(model: Parameters<typeof extract>[1] = readModel) {
       },
       { parse: "none" },
     )
-    .post("/api/couple-report", async ({ request, set }) => {
-      set.headers["cache-control"] = "no-store";
-      let report;
-      try {
-        const bytes = await request.arrayBuffer();
-        if (bytes.byteLength > 128 * 1024) return new Response(null, { status: 413 });
-        report = describePair(JSON.parse(new TextDecoder().decode(bytes)));
-      } catch {
-        set.status = 400;
-        return { error: "نام‌های متمایز و پاسخ‌های فرم ۱۸۷ سؤالی را بررسی کنید." };
-      }
-      try {
-        return await makeReport(report);
-      } catch {
-        set.status = 500;
-        return { error: "ساخت گزارش انجام نشد. دوباره تلاش کنید." };
-      }
-    }, { parse: "none" })
+    .post("/api/report", ({ request }) => reportResponse(request, true), { parse: "none" })
+    .post("/api/couple-report", ({ request }) => reportResponse(request, false), { parse: "none" })
     .get("/healthz", () => "ok")
     .get("/.well-known/assetlinks.json", () => Bun.file(resolve(dist, "assetlinks.json"), { type: "application/json" }))
     .get("/", ({ set }) => {

@@ -324,3 +324,9 @@
   #filters { gap: 2px; }
   #filters button { padding-inline: 8px; }
 }
+
+#results .report-date { margin-block: 12px; }
+#single-message:empty { display: none; }
+@media (max-width: 760px) {
+  #individual-pdf { grid-column: 1 / -1; grid-row: 2; }
+}

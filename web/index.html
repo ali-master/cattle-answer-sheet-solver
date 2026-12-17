@@ -151,12 +151,22 @@
               <button id="show-factors" aria-haspopup="dialog">
                 <i data-icon="radar"></i>نتایج
               </button>
+              <button id="individual-pdf" aria-haspopup="dialog">
+                <i data-icon="download"></i>پیش‌نمایش و دانلود PDF
+              </button>
               <button id="download">
                 <i data-icon="download"></i>دانلود JSON
               </button>
               <button id="copy"><i data-icon="copy"></i>کپی JSON</button>
             </div>
           </div>
+          <div class="report-date" role="group" aria-label="تاریخ شمسی گزارش">
+            تاریخ گزارش
+            <select id="single-report-day" aria-label="روز"></select>
+            <select id="single-report-month" aria-label="ماه"></select>
+            <select id="single-report-year" aria-label="سال"></select>
+          </div>
+          <p id="single-message" role="status"></p>
           <div id="stats"></div>
           <ul id="warnings"></ul>
           <div class="review-tools">

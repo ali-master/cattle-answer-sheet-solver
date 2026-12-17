@@ -493,7 +493,7 @@ try {
   /* Storage may be unavailable or malformed. */
 }
 
-setupCouple((sheet, review) => {
+setupCouple(() => result, (sheet, review) => {
   report.showModal();
   report.querySelector(".factor-content")!.scrollTop = 0;
   renderCattellReport(sheet, question => {

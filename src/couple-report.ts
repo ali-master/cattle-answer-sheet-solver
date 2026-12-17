@@ -108,12 +108,34 @@ const factors: Record<string, [string, string, string, string]> = {
   ],
 };
 
+const dateSchema = z.object({ year: z.int(), month: z.int(), day: z.int() });
+
+export function describeIndividual(input: unknown) {
+  const { sheet, date } = z.object({ sheet: resultSchema, date: dateSchema }).parse(input);
+  const checked = validateResult(sheet);
+  if (!checked.answers.length || checked.answers.some(row => row.question > 187))
+    throw Error("sheet");
+  const paragraphs = scoreCattell(checked).map(({ code, name, balance, pending }) => {
+    const prefix = code + " (" + name + ")؛ ";
+    if (pending.length)
+      return prefix + "برای محاسبهٔ تراز، سؤال‌های " + pending.map(fa).join("، ") + " نیازمند بررسی است.";
+    if (balance === null) return prefix + "تراز قابل محاسبه نیست.";
+    const group = balance <= 3 ? "پایین" : balance >= 8 ? "بالا" : "متوسط";
+    const trait = factors[code];
+    const detail = trait && group !== "متوسط"
+      ? " این نمره می‌تواند نشان‌دهندهٔ گرایش به " + trait[balance <= 3 ? 1 : 2] + " باشد."
+      : "";
+    return prefix + "تراز " + fa(balance) + " از ۱۰ در محدودهٔ " + group + " است." + detail;
+  });
+  return { individual: true, reportDate: printDate(date), names: "آزمودنی", paragraphs };
+}
+
 export function describePair(input: unknown) {
   const { people: sheets, date } = Array.isArray(input)
     ? { people: pair.parse(input), date: todayInTehran() }
     : z.object({
         people: pair,
-        date: z.object({ year: z.int(), month: z.int(), day: z.int() }),
+        date: dateSchema,
       }).parse(input);
   const reportDate = printDate(date);
   const people = sheets.map(({ name, sheet }) => {
@@ -226,7 +248,8 @@ export function describePair(input: unknown) {
 
 // Keep names and narrative in data inputs, outside executable Typst markup.
 const layout = `
-#set page(paper: "a4", margin: (x: 22mm, y: 23mm),
+// Draw one background for the entire preview: plainSvg stacks page fills at y=0.
+#set page(fill: none, paper: "a4", margin: (x: 22mm, y: 23mm),
   footer: context align(center, text(size: 9pt, fill: rgb("56635f"), counter(page).display("1"))))
 #set text(font: "Estedad", lang: "fa", dir: rtl, size: 12pt, fill: rgb("202826"))
 #set par(justify: true, leading: .85em, spacing: 1.15em)
@@ -238,7 +261,7 @@ const layout = `
 با سلام و احترام \\
 نتایج آزمون 16PF #data.names به شرح زیر خدمتتان ارائه می‌شود.
 #for (index, item) in data.paragraphs.enumerate() {
-  if index == 8 { pagebreak() }
+  if index == 8 and not data.at("individual", default: false) { pagebreak() }
   block(breakable: false, width: 100%)[#item]
   v(8pt)
 }

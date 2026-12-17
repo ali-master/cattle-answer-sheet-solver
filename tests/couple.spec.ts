@@ -1,3 +1,4 @@
+import { expectReportInk } from "./report-ink";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -57,13 +58,7 @@ test("partners retry independently, edit, compare and preview a server PDF", asy
   await page.locator("#pair-pdf").click();
   expect((await reportRequest).postDataJSON().date).toEqual({year: 1404, month: 12, day: 29});
   await expect(page.locator("#pair-preview")).toBeVisible();
-  await expect
-    .poll(() =>
-      page
-        .locator("#pair-preview img")
-        .evaluate((img) => (img as HTMLImageElement).naturalHeight),
-    )
-    .toBeGreaterThan(0);
+  await expectReportInk(page, 2);
   const event = page.waitForEvent("download");
   await page.locator("#pair-download").click();
   const file = await readFile(await (await event).path());
