@@ -108,8 +108,8 @@ body:not(.couple) #pair-review {
   margin: 16px 0 8px;
   min-height: 135px;
   display: grid;
-  place-content: center;
-  gap: 8px;
+  align-content: center;
+  min-width: 0;
   font-size: 14px;
   position: relative;
   border-radius: 16px;
@@ -117,10 +117,38 @@ body:not(.couple) #pair-review {
   background: var(--studio-bg);
   transition: background 0.2s;
 }
-.pair-upload:hover,
-.pair-upload:focus-within {
+.pair-sources {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+}
+.pair-sources label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 24px;
+  background: var(--studio-box);
+  transition: background 0.2s;
+}
+.pair-sources svg {
+  width: 18px;
+  height: 18px;
+  color: var(--tone);
+}
+.pair-sources label:hover,
+.pair-sources label:focus-within {
   background: color-mix(in srgb, var(--tone) 16%, var(--studio-bg));
   outline: 2px solid var(--tone);
+}
+.pair-sources label:has(:disabled) {
+  opacity: 0.55;
 }
 .pair-upload input {
   opacity: 0;
@@ -269,6 +297,9 @@ body:not(.couple) #pair-review {
   .pair-name input {
     font-size: 16px;
     padding: 5px 2px;
+  }
+  .pair-sources {
+    flex-direction: column;
   }
   .pair-upload {
     min-height: 110px;

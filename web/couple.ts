@@ -89,18 +89,29 @@ export function setupCouple(
     const card = document.createElement("article");
     card.innerHTML = `
       <div class="pair-name"><b>${fa(index + 1)}</b><input maxlength="40" placeholder="${label}" aria-label="نام ${label}" /></div>
-      <label class="pair-upload"><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="پاسخ‌نامهٔ ${label}" />
-        <img hidden alt="پاسخ‌نامهٔ ${label}" /><span>＋ انتخاب تصویر</span></label>
+      <div class="pair-upload">
+        <img hidden alt="پاسخ‌نامهٔ ${label}" />
+        <div class="pair-sources">
+          <label>
+            <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="انتخاب فایل برای ${label}" />
+            <svg aria-hidden="true"><use href="/icons.svg#folder-open"></use></svg>انتخاب فایل
+          </label>
+          <label>
+            <input type="file" accept="image/*" capture="environment" aria-label="دوربین برای ${label}" />
+            <svg aria-hidden="true"><use href="/icons.svg#camera"></use></svg>دوربین
+          </label>
+        </div>
+      </div>
       <p role="status"></p><button hidden>تحلیل فردی</button>`;
     document.querySelector(".pair-cards")!.append(card);
-    const picker = card.querySelector<HTMLInputElement>("[type=file]")!;
+    const pickers = card.querySelectorAll<HTMLInputElement>("[type=file]");
     const name = card.querySelector("input")!;
     const img = card.querySelector("img")!;
     const status = card.querySelector("p")!;
     const analyze = card.querySelector("button")!;
     const person = {
       label,
-      picker,
+      pickers,
       name,
       status,
       analyze,
@@ -110,7 +121,7 @@ export function setupCouple(
     name.oninput = () => {
       if (people.some((p) => p.sheet)) render();
     };
-    picker.onchange = () => {
+    function selectImage(picker: HTMLInputElement) {
       const file = picker.files?.[0];
       if (!file) return;
       picker.value = "";
@@ -123,10 +134,10 @@ export function setupCouple(
       person.sheet = null;
       img.src = URL.createObjectURL(file);
       img.hidden = false;
-      card.querySelector("span")!.textContent = "تعویض تصویر";
       status.textContent = file.name;
       render();
-    };
+    }
+    for (const picker of pickers) picker.onchange = () => selectImage(picker);
     analyze.onclick = () => {
       if (!person.sheet) return;
       const heading = get("factor-title");
@@ -168,7 +179,7 @@ export function setupCouple(
           : "خواندن هر دو پاسخ‌نامه";
     pdf.disabled = busy || !complete || !navigator.onLine;
     for (const p of people) {
-      p.picker.disabled = busy;
+      for (const picker of p.pickers) picker.disabled = busy;
       p.analyze.hidden = !p.sheet;
     }
   }

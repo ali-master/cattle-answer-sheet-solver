@@ -21,9 +21,15 @@ test("partners retry independently, edit, compare and preview a server PDF", asy
   });
   await page.goto("/");
   await page.locator("#pair-mode").click();
-  const inputs = page.locator(".pair-upload input");
+  const inputs = page.locator(".pair-upload input:not([capture])");
+  const cameras = page.locator('.pair-upload input[capture="environment"]');
+  await expect(inputs).toHaveCount(2);
+  await expect(cameras).toHaveCount(2);
   await inputs.first().setInputFiles("tests/fixtures/rows-1-5.png");
+  await cameras.last().setInputFiles("tests/fixtures/rows-1-5.png");
+  await expect(page.locator(".pair-upload img").last()).toBeVisible();
   await inputs.last().setInputFiles("tests/fixtures/corrected-ticks.png");
+  await expect(page.locator(".pair-cards p").first()).toHaveText("rows-1-5.png");
   await page.locator("#pair-read").click();
   await expect(page.locator(".pair-cards article").last()).toContainText(
     "تلاش مجدد",
