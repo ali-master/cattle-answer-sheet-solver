@@ -32,6 +32,24 @@ Extraction uses Vercel AI SDK 7 with `streamText` or `generateText`, a file mess
 
 ## Workflow and API
 
+### Manual 16PF entry
+
+In individual mode select **ورود دستی پاسخ‌ها** to fill all 187 rows without a photo or model request. Tap the on-screen buttons or use the following defaults with a physical keyboard.
+
+| Key | Action |
+| --- | --- |
+| 1, 2, 3 | Record الف, ب, ج and advance |
+| 0, 4 | Mark blank or uncertain and advance |
+| Right arrow, left arrow | Previous or next question in RTL order |
+
+Open **میانبرها**, select a command and press a single letter, digit or arrow key. You can also tap the Persian or English on-screen keyboard. If the key is taken, choose a different key or swap the two commands. Escape cancels a pending capture. Save to apply the layout to this browser profile, or close to discard changes.
+
+Persian, Arabic and Latin digits work interchangeably. Commands are active only during manual entry, outside input fields. Type a question number in the jump field and press Enter to move directly to it.
+
+The individual draft stores the cursor, answers and explicit blanks on this device. Unvisited rows count as blank in exports. Use **اولین سؤال ثبت‌نشده** to find them. Choose **مشخصات و گزارش** to enter personal details, review answers and request the PDF. Manual entry works in the installed app offline. PDF generation requires the server. On a shared device clear the result when finished. Shortcut preferences remain available for the next sheet.
+
+### Image extraction
+
 Choose a file, use the mobile camera, or drop a single image. The preview stays local until the read button is pressed. Review the summary, warnings and status filters. Choose an option, blank or uncertain directly in each question row. The summary, filters and JSON exports reflect the corrections. The browser saves the latest individual and paired reviews (answers, coverage warnings, and editable profiles) in localStorage and syncs open tabs on the same origin. Use the clear-result action to remove the saved review. The uploaded photo stays out of browser storage. Copy or download exports every returned question in UTF-8 JSON. Clipboard access requires localhost or HTTPS and browser permission.
 
 Send one multipart field named `file` to `POST /api/extract`. The server decodes JPEG, PNG or WebP, enforces a 12 MiB file limit and a 50-megapixel decode limit, applies EXIF orientation, and limits the longest edge to 3600 pixels without enlarging. Model calls use the configured deadline. Set any upstream reverse proxy read timeout above this deadline. API errors contain a Persian `error` message.

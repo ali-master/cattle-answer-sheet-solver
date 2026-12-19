@@ -1,0 +1,110 @@
+#manual-start {
+  width: 100%; margin-top: 20px; padding: 14px 0 0;
+  background: transparent; color: var(--ink); font-size: 14px;
+  border: 0; border-top: 1px solid var(--hair); border-radius: 0;
+}
+#manual-start i:first-child, .entry-head h2 i {
+  display: grid; place-items: center; width: 36px; height: 36px;
+  border-radius: 12px; color: #23332d; background: var(--prism);
+}
+#manual-start small { margin-inline-start: auto; font-size: 12px; color: var(--soft); }
+#manual-start:hover span { text-decoration: underline; text-underline-offset: 5px; }
+#manual-start svg, .entry-dialog svg, .manual-resume svg { width: 18px; height: 18px; }
+.manual-resume {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px; background: var(--review-inset);
+  padding: 12px; border-radius: 15px; color: var(--soft); font-size: 13px; margin-bottom: 15px;
+}
+.manual-resume button { background: var(--studio-box); border: 1px solid var(--hair); border-radius: 50px; min-height: 42px; }
+#manual-new { margin-inline-start: auto; }
+.entry-dialog {
+  --mint: light-dark(#28634f, #a0deca);
+  --tile: light-dark(#f5f5ee, #21231f);
+  width: min(530px, 100% - 24px); max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain; padding: clamp(16px, 4vw, 28px);
+  color: var(--ink); background: var(--studio-box); border-radius: 26px; font-size: 14px;
+}
+.entry-dialog::backdrop { background: #080b0acc; backdrop-filter: blur(7px); }
+body:has(.entry-dialog[open]) { overflow: hidden; }
+.entry-dialog button {
+  min-height: 44px; padding: 8px 12px; gap: 7px; justify-content: center;
+  color: var(--ink); border: 1px solid var(--hair); border-radius: 13px; background: transparent;
+  touch-action: manipulation;
+}
+.entry-dialog button:disabled { opacity: .42; }
+.entry-dialog button:hover:enabled, .manual-resume button:hover { background: var(--tile); border-color: var(--mint); }
+.entry-dialog button:active:enabled { color: var(--mint); }
+.entry-head, .entry-head h2, .entry-summary, .entry-nav, .entry-actions, #entry-jump {
+  display: flex; align-items: center; gap: 8px;
+}
+.entry-head h2 { margin-inline-end: auto; font-size: 18px; font-weight: 720; }
+.entry-head button { border-radius: 24px; }
+.entry-summary { margin-block: 14px 4px; justify-content: space-between; font-size: 13px; min-height: 40px; }
+#entry-pending { border: 0; min-height: 40px; color: var(--mint); padding: 4px; font-size: 12px; }
+.entry-track { background: var(--tile); height: 6px; border-radius: 6px; }
+.entry-track div { height: 100%; border-radius: inherit; background: var(--prism); }
+#entry-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 18px; }
+#entry-strip button { flex-direction: column; font-size: 13px; gap: 1px; min-width: 0; padding: 5px 0; color: var(--soft); border-color: transparent; }
+#entry-strip strong { font-size: 12px; min-height: 19px; }
+#entry-strip [data-state=answered] { color: var(--mint); background: color-mix(in srgb, var(--mint) 9%, transparent); }
+#entry-strip [data-state=blank] { color: light-dark(#2b6094,#94cbff); }
+#entry-strip [data-state=uncertain] { color: light-dark(#905400,#ffd78a); }
+#entry-strip button[aria-current=true] { color: var(--studio-bg); background: var(--ink); }
+.entry-focus { text-align: center; margin: 18px 0; }
+.entry-focus h3 { font-weight: 650; font-size: 23px; line-height: 1.4; }
+#entry-number { display: inline-block; font-size: 42px; font-weight: 800; vertical-align: middle; outline: none; }
+.entry-focus p { color: var(--soft); font-size: 13px; }
+.entry-options { display: grid; grid-template-columns: repeat(6, 1fr); gap: 9px; }
+.entry-options button { grid-column: span 3; min-height: 51px; }
+.entry-options button:nth-child(-n+3) {
+  grid-column: span 2; flex-direction: column; gap: 4px; padding: 10px 0;
+  background: var(--tile); border-radius: 18px; font-size: 26px; font-weight: 750;
+}
+.entry-options button[aria-pressed=true], .entry-options button[aria-pressed=true]:hover {
+  background: color-mix(in srgb, var(--mint) 15%, var(--studio-box)); border-color: var(--mint); color: var(--mint);
+}
+.entry-dialog kbd {
+  display: inline-grid; place-items: center; min-width: 25px; padding-inline: 5px; height: 25px;
+  color: var(--soft); font: 600 13px Vazir, sans-serif; background: var(--studio-box);
+  border-radius: 7px; border: 1px solid var(--hair); border-bottom-width: 2px; direction: ltr;
+}
+.entry-nav { justify-content: space-between; margin-block: 15px; }
+.entry-nav > button { border: 0; padding-inline: 4px; }
+.entry-nav [data-entry=previous] { flex-direction: row-reverse; }
+#entry-jump { border: 1px solid var(--hair); border-radius: 14px; gap: 0; }
+#entry-jump input { width: 70px; padding: 5px; text-align: center; background: transparent; font-size: 16px; }
+#entry-jump button { border: 0; min-height: 42px; }
+.entry-hint { line-height: 1.9; font-size: 13px; color: var(--soft); }
+.entry-hint { text-align: center; margin-bottom: 12px; }
+.entry-dialog .entry-primary, .entry-dialog .entry-primary:hover:enabled {
+  background: var(--prism); color: #18251f; font-size: 14px; border-radius: 28px; min-height: 48px; border: none;
+}
+#entry-review { width: 100%; }
+@media (max-width: 450px) {
+  .entry-head h2 { font-size: 16px; }
+  .entry-head button { padding: 7px 10px; }
+  .entry-options { gap: 6px; }
+  .entry-options button { padding-inline: 3px; gap: 4px; font-size: 12px; }
+  .entry-options svg { display: none; }
+  .entry-summary { font-size: 12px; }
+  #entry-strip { gap: 2px; }
+  .manual-resume span { width: 100%; order: 1; }
+  .manual-resume button { font-size: 12px; padding: 6px 9px; }
+}
+@media (max-height: 740px) {
+  .entry-dialog { padding-block: 12px; }
+  .entry-focus, .entry-nav, .entry-summary { margin-block: 6px; }
+  #entry-strip { margin-top: 8px; }
+  .entry-options button:nth-child(-n+3) { padding: 4px; }
+}
+@media (max-width: 355px) {
+  .entry-head h2 i { display: none; }
+  .entry-focus { margin: 3px 0; }
+  .entry-hint { font-size: 12px; margin-bottom: 6px; }
+  #entry-number { font-size: 32px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entry-dialog[open] { animation: entry-in .2s ease-out; }
+  .entry-track div { transition: width .18s ease; }
+  .entry-options button:active:enabled { transform: scale(.96); }
+  @keyframes entry-in { from { opacity: 0; transform: translateY(10px); } }
+}

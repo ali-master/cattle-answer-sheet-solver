@@ -1,0 +1,133 @@
+#entry-keys {
+  --panel: light-dark(#eeeee7, #1d201f);
+  --key: light-dark(#fffefa, #343836);
+  --edge: light-dark(#ccccc4, #101210);
+  --signal: light-dark(#247459, #85dbc1);
+  --warning: light-dark(#a33b27, #ffab90);
+  width: min(708px, 100% - 24px);
+  padding: clamp(14px, 3vw, 28px);
+  background: radial-gradient(75% 55% at 92% -18%, #91d6aa20, transparent), var(--studio-box);
+}
+#entry-keys .entry-head h2 { font-size: clamp(17px, 3.4vw, 22px); }
+#entry-keys .entry-head h2 i { width: 40px; height: 40px; }
+#entry-keys .entry-head h2 svg { width: 23px; height: 23px; }
+#keys-help { font-size: 13px; margin: 10px 0 18px; }
+#entry-keys [data-tone="answer"] { --light: #ffe477; --dark: #46340b; }
+#entry-keys [data-tone="status"] { --light: #abdfc8; --dark: #163f32; }
+#entry-keys [data-tone="move"] { --light: #c1c6ff; --dark: #242850; }
+#key-fields { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; }
+#key-fields button {
+  position: relative; flex-direction: column; min-width: 0; gap: 10px; padding: 12px 0 7px;
+  font-size: 12px; border-radius: 15px; border-color: var(--hair);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--light) 9%, transparent), transparent);
+}
+#key-fields button:hover, #key-fields [aria-pressed=true] {
+  border-color: light-dark(var(--dark), var(--light));
+  background: color-mix(in srgb, var(--light) 15%, var(--studio-box));
+}
+#key-fields kbd {
+  width: 44px; height: 37px; border: 1px solid #fff4; border-radius: 10px;
+  font-size: 21px; font-weight: 780; color: var(--dark);
+  background: linear-gradient(135deg, #fff4, transparent), var(--light);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--light) 65%, var(--dark)), 0 5px 8px #0002;
+}
+#key-fields [aria-pressed=true] kbd { outline: 1px dashed currentColor; outline-offset: -5px; }
+#entry-keys .occupied { outline: 2px solid var(--warning); outline-offset: -2px; }
+.key-console {
+  margin-top: 18px; border: 1px solid var(--hair); border-radius: 19px;
+  background: var(--panel); padding: 0 15px 19px;
+  box-shadow: inset 0 1px 0 #ffffff0f, 0 3px 0 var(--edge);
+}
+.key-display {
+  display: flex; align-items: center; gap: 9px; min-height: 60px;
+  font-size: 13px; font-weight: 590; color: var(--soft);
+}
+.key-signal { display: flex; align-items: center; gap: 2px; height: 19px; color: var(--signal); }
+.key-signal i { display: block; width: 3px; height: 6px; background: currentColor; border-radius: 4px; }
+.key-signal i:nth-child(even) { height: 12px; animation-delay: -.35s; }
+.key-signal i:nth-child(3) { height: 18px; animation-delay: -.55s; }
+[data-mode=listening] .key-display { color: var(--signal); }
+[data-mode=conflict] :is(.key-signal, #keys-status) { color: var(--warning); }
+.key-languages { margin-inline-start: auto; display: flex; align-items: center; background: var(--studio-box); border-radius: 9px; padding: 3px; }
+#entry-keys .key-languages button, #entry-keys #keys-stop {
+  border-radius: 7px; background: transparent; padding: 4px 10px; min-height: 30px;
+  border: 0; color: var(--soft); font-size: 12px;
+}
+#entry-keys .key-languages [aria-pressed=true] { color: var(--studio-bg); background: var(--ink); }
+#entry-keys #keys-stop { border: 1px solid var(--hair); color: var(--ink); }
+#key-board { display: grid; gap: 9px; }
+#key-board > div { display: flex; justify-content: center; gap: 6px; }
+#key-board button {
+  flex: 1 1 0; min-width: 0; max-width: 9.2%; min-height: 39px; padding: 0;
+  background: linear-gradient(#ffffff09, transparent), var(--key); border: 1px solid #ffffff0d;
+  border-radius: 9px; color: var(--ink); font-size: 16px; font-weight: 560;
+  box-shadow: 0 3px 0 var(--edge), 0 4px 5px #0002;
+}
+#key-board button:not([data-tone=""]) {
+  color: var(--dark); background-color: var(--light); font-weight: 800;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--dark) 35%, var(--light)), 0 5px 7px #0002;
+}
+#key-board button:enabled:hover { border-color: var(--signal); }
+#key-board button:active { transform: translateY(3px); box-shadow: none; }
+#key-board button.selected { outline: 2px solid var(--dark); outline-offset: -5px; }
+#key-board > div:last-child { align-items: center; }
+#key-board > div:last-child button { max-width: 12%; font-size: 19px; }
+#key-board > div:last-child::before, #key-board > div:last-child::after {
+  content: ""; flex: 1; height: 17px; margin-inline: 8px; opacity: .42;
+  background: radial-gradient(circle, var(--soft) 1px, transparent 1.4px) center / 6px 6px;
+}
+.key-warning {
+  color: var(--warning); margin-top: 16px; font-size: 13px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+#keys-swap { color: inherit; white-space: nowrap; border-color: currentColor; }
+.entry-actions { margin-top: 23px; justify-content: space-between; }
+#keys-reset { border: none; color: var(--soft); }
+#keys-save { min-width: 36%; }
+@media (max-width: 610px) {
+  #key-fields { grid-template-columns: repeat(12, 1fr); gap: 6px; }
+  #key-fields button { grid-column: span 3; gap: 7px; padding: 7px 0 4px; font-size: 11px; }
+  #key-fields button:nth-child(-n+3) { grid-column: span 4; }
+  #key-fields kbd { width: 36px; height: 29px; font-size: 17px; border-radius: 8px; }
+  .key-console { margin-top: 12px; padding: 0 7px 12px; border-radius: 14px; }
+  .key-display { gap: 5px; font-size: 11px; min-height: 52px; }
+  .key-signal { gap: 1px; }
+  .key-signal i { width: 2px; }
+  #entry-keys .key-languages button, #entry-keys #keys-stop { font-size: 11px; padding-inline: 6px; }
+  #key-board { gap: 7px; }
+  #key-board > div { gap: 3px; }
+  #key-board button { min-height: 35px; border-radius: 6px; font-size: 14px; }
+  .entry-actions { margin-top: 17px; }
+  .entry-actions button { padding: 6px; flex: 1; }
+  #keys-reset, #keys-save, #keys-swap { font-size: 12px; }
+  #keys-help { margin: 6px 0 10px; font-size: 12px; }
+  .key-warning { font-size: 12px; flex-wrap: wrap; }
+}
+@media (max-width: 424px) {
+  #key-board[data-language=fa] { grid-template-columns: repeat(9, 1fr); column-gap: 3px; }
+  #key-board[data-language=fa] > div:is(:first-child, :last-child) { grid-column: 1 / -1; }
+  #key-board[data-language=fa] > div:not(:first-child, :last-child) { display: contents; }
+  #key-board[data-language=fa] > div:not(:first-child, :last-child) button { max-width: none; }
+}
+@media (max-width: 389px) {
+  #entry-keys { width: calc(100% - 12px); max-width: calc(100% - 12px); padding: 12px; }
+  .key-console { margin-inline: -6px; }
+  #key-board > div { gap: 2px; }
+  #key-fields button { font-size: 10px; }
+  .entry-actions svg { display: none; }
+}
+@media (max-height: 675px) and (max-width: 424px) {
+  #entry-keys #keys-help { line-height: 1.55; margin: 3px 0 6px; }
+  #entry-keys .entry-head h2 i { display: none; }
+  #entry-keys .entry-actions { margin-top: 12px; }
+  #entry-keys .key-display { min-height: 44px; }
+  #entry-keys #key-board button { min-height: 30px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #key-fields button, #key-board button { transition: background-color .18s, transform .14s, box-shadow .18s; }
+  #key-fields button:hover { transform: translateY(-2px); }
+  [data-mode=listening] .key-signal i { animation-name: key-wave; animation-duration: .7s; animation-iteration-count: infinite; animation-direction: alternate; }
+  #key-fields [aria-pressed=true] kbd { animation: key-listen 1s ease-in-out infinite alternate; }
+  @keyframes key-wave { from { transform: scaleY(.35); } to { transform: scaleY(1.25); } }
+  @keyframes key-listen { to { transform: translateY(-2px); box-shadow: 0 3px 0 var(--light), 0 0 20px color-mix(in srgb, var(--light) 45%, transparent); } }
+}

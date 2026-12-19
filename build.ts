@@ -20,6 +20,7 @@ const names = [
   "upload-cloud",
   "menu", "arrow-down", "arrow-up-left", "x", "paperclip", "aperture", "wifi-off",
   "camera",
+  "keyboard", "sliders-horizontal", "arrow-left", "corner-down-left",
   "folder-open",
   "image",
   "info",

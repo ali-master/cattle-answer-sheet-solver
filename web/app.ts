@@ -2,6 +2,7 @@ import { parseDraft, reviewDraft, savedMessage, saveError } from "./review-stora
 import { bindPhoto } from "./photo";
 import { readSheet } from "./extract";
 import { profileEditor } from "./profile";
+import { emptySheet, readProgress, setupManual, type ManualProgress } from "./manual";
 import { setupCouple } from "./couple";
 import "./theme";
 import "./studio";
@@ -25,6 +26,7 @@ const letters = ["", "الف", "ب", "ج"];
 type Filter = keyof typeof labels;
 let selected: File | null = null,
   busy = false,
+  manual: ManualProgress | null = null,
   result: Sheet | null = null,
   filter: Filter = "all";
 for (const icon of document.querySelectorAll<HTMLElement>("[data-icon]"))
@@ -33,7 +35,8 @@ for (const icon of document.querySelectorAll<HTMLElement>("[data-icon]"))
     icon.dataset.icon +
     '"></use></svg>';
 function sync() {
-  for (const id of ["pick", "snap", "remove"]) btn(id).disabled = busy;
+  for (const id of ["pick", "snap", "remove", "manual-start"]) btn(id).disabled = busy;
+  btn("manual-start").querySelector("span")!.textContent = manual ? "ادامهٔ ورود دستی" : "ورود دستی پاسخ‌ها";
   const update = btn("apply-update");
   update.disabled = busy || update.getAttribute("aria-busy") === "true";
   btn("submit").disabled = busy || !selected || !navigator.onLine;
@@ -76,7 +79,9 @@ function choose(file: File | null) {
     el("feedback").textContent = "حجم تصویر باید حداکثر ۱۲ مگابایت باشد.";
     return;
   }
+  if (file && manual && !window.confirm("با خواندن تصویر، پاسخ‌نامهٔ دستی جایگزین می‌شود. ادامه می‌دهید؟")) return;
   if (report.open) report.close();
+  manual = null;
   selected = file;
   result = null;
   single.fill();
@@ -105,7 +110,11 @@ for (const [trigger, id] of [
     input(id).value = "";
   };
 }
-btn("remove").onclick = () => choose(null);
+btn("remove").onclick = () => {
+  const pending = !result;
+  choose(null);
+  if (pending) restoreSaved();
+};
 const drop = el("drop");
 for (const name of ["dragover", "dragleave", "drop"])
   drop.addEventListener(name, (e) => {
@@ -127,24 +136,59 @@ const storageKey = "answer-sheet:review:v1";
 let sheetId = "";
 
 function persist() {
-  if (!result || !sheetId) return;
+  if (!result || !sheetId) return false;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(reviewDraft(sheetId, result, single)));
+    localStorage.setItem(storageKey, JSON.stringify({
+      ...reviewDraft(sheetId, result, single), manual: manual ?? undefined,
+    }));
     el("save-state").textContent = savedMessage;
+    return true;
   } catch {
     el("save-state").textContent = saveError;
+    return false;
   }
 }
 single.box.addEventListener("input", persist);
 
+const entry = setupManual(persist, review => {
+  if (!manual || !result) return;
+  render();
+  if (review) {
+    el("results").scrollIntoView({ block: "start" });
+    single.name.focus({ preventScroll: true });
+  }
+});
+
+function openManual(startOver = false) {
+  if (busy) return;
+  if (!manual || !result || startOver) {
+    if ((result || selected) && !window.confirm("پاسخ‌نامه و مشخصات فردی فعلی با یک فرم خالی جایگزین شوند؟")) return;
+    choose(null);
+    result = emptySheet();
+    manual = { cursor: 1, entered: [] };
+    sheetId = crypto.randomUUID?.() ?? String(Date.now());
+    sync();
+  }
+  entry.open(result, manual);
+}
+btn("manual-start").onclick = btn("manual-resume").onclick = () => openManual();
+btn("manual-new").onclick = () => openManual(true);
+
 function restore(raw: string | null) {
   // A pending upload and its preview belong to this tab.
   if (selected && !result) return;
-  const draft = raw ? parseDraft(JSON.parse(raw)) : null;
-  if (!draft || draft.id !== sheetId) choose(null);
+  const saved = raw ? JSON.parse(raw) : null;
+  const draft = saved ? parseDraft(saved) : null;
+  if (!draft || draft.id !== sheetId) {
+    entry.sync(null, null);
+    choose(null);
+  }
   result = draft?.result ?? null;
   sheetId = draft?.id ?? "";
   single.fill(draft?.profile, draft?.includeDetails);
+  manual = result ? readProgress(result, saved.manual) : null;
+  entry.sync(result, manual);
+  sync();
   if (result) {
     render();
     el("save-state").textContent = savedMessage;
@@ -163,13 +207,16 @@ btn("forget").onclick = () => {
   sheetId = "";
 };
 
-window.addEventListener("storage", (event) => {
-  if (busy || (event.key !== storageKey && event.key !== null)) return;
+function restoreSaved() {
   try {
     restore(localStorage.getItem(storageKey));
   } catch {
-    /* Invalid external data. */
+    /* A blocked browser store or malformed draft must not prevent entry. */
   }
+}
+window.addEventListener("storage", (event) => {
+  if (busy || (event.key !== storageKey && event.key !== null)) return;
+  restoreSaved();
 });
 
 function renderReviewQueue(answers: Sheet["answers"]) {
@@ -310,6 +357,15 @@ function metricCard(key: Filter, count: number, answers: Sheet["answers"]) {
 
 function render(editedQuestion?: number) {
   if (!result) return;
+  el("review-title").textContent = manual ? "پاسخ‌نامهٔ دستی" : "نتیجهٔ خوانش";
+  const resume = el("manual-resume").parentElement!;
+  resume.hidden = !manual;
+  if (manual) {
+    const remaining = result.answers.length - manual.entered.length;
+    resume.querySelector("span")!.textContent = remaining
+      ? number(remaining) + " سؤال ثبت‌نشده در گزارش خالی حساب می‌شود."
+      : "هر ۱۸۷ سؤال ثبت شده است.";
+  }
   if (report.open) renderCattellReport(result, reviewQuestion);
   const filters = el("filters"),
     rows = el("rows");
@@ -411,7 +467,8 @@ function render(editedQuestion?: number) {
       choice.setAttribute("aria-pressed", String(active));
       choice.dataset.choice = String(key);
       choice.onclick = () => {
-        if (active) return;
+        if (active && (!manual || manual.entered.includes(answer.question))) return;
+        if (manual && !manual.entered.includes(answer.question)) manual.entered.push(answer.question);
         answer.value = value;
         answer.status = state;
         persist();
@@ -479,11 +536,7 @@ btn("copy").onclick = async () => {
   }
 };
 
-try {
-  restore(localStorage.getItem(storageKey));
-} catch {
-  /* Storage may be unavailable or malformed. */
-}
+restoreSaved();
 
 setupCouple(() => result, single, (sheet, review) => {
   report.showModal();

@@ -60,7 +60,7 @@
             <span class="line-mask"><span>پاسخ‌نامه را بخوانید.</span></span>
             <span class="line-mask"><span>الگوی شخصیت را ببینید.</span></span>
           </h1>
-          <p class="lead" data-entrance>از تصویر برگه تا گزارش کتل؛ پاسخ‌ها را مرور و اصلاح کنید و تراز هر عامل را ببینید.</p>
+          <p class="lead" data-entrance>تصویر برگه را بفرستید یا پاسخ‌ها را دستی وارد کنید و گزارش کتل را ببینید.</p>
           <div class="mode-tabs" role="group" aria-label="نوع خوانش">
             <button id="solo-mode" aria-pressed="true">فردی</button>
             <button id="pair-mode" aria-pressed="false"><i data-icon="layers"></i>زوجین</button>
@@ -91,6 +91,10 @@
               </div>
               <input type="file" id="gallery" accept="image/jpeg,image/png,image/webp" hidden />
               <input type="file" id="camera" capture="environment" accept="image/*" hidden />
+              <button id="manual-start" aria-haspopup="dialog">
+                <i data-icon="keyboard"></i><span>ورود دستی پاسخ‌ها</span>
+                <small>بدون تصویر</small><i data-icon="arrow-left"></i>
+              </button>
             </div>
           </div>
           <p class="privacy" data-entrance><i data-icon="lock-keyhole"></i>با زدن دکمهٔ خواندن، تصویر برای خواندن پاسخ‌ها و مشخصات فرد به ارائه‌دهندهٔ مدل ارسال می‌شود. پاسخ‌ها و مشخصات در این مرورگر ذخیره می‌شوند.</p>
@@ -151,7 +155,7 @@
             <div class="review-heading">
               <i data-icon="clipboard-list"></i>
               <div>
-                <h2>نتیجهٔ خوانش</h2>
+                <h2 id="review-title">نتیجهٔ خوانش</h2>
                 <p>برای اصلاح، خانهٔ پاسخ را انتخاب کنید. الف = ۱، ب = ۲، ج = ۳</p>
               </div>
             </div>
@@ -168,8 +172,13 @@
               <button id="copy"><i data-icon="copy"></i>کپی JSON</button>
             </div>
           </div>
+        <div class="manual-resume" hidden>
+          <button id="manual-resume" aria-haspopup="dialog"><i data-icon="keyboard"></i>ادامهٔ ورود دستی</button>
+          <span></span>
+          <button id="manual-new">پاسخ‌نامهٔ جدید</button>
+        </div>
         <div class="profile-panel">
-          <p>پیش از ساخت گزارش، مشخصات خوانده‌شده را بررسی و در صورت نیاز اصلاح کنید. در دستگاه مشترک، پس از پایان کار نتیجه را پاک کنید.</p>
+          <p>پیش از ساخت گزارش، مشخصات فرد را وارد یا اصلاح کنید. در دستگاه مشترک، پس از پایان کار نتیجه را پاک کنید.</p>
           <div id="single-profile"></div>
         </div>
           <div class="report-date" role="group" aria-label="تاریخ شمسی گزارش">
@@ -342,6 +351,68 @@
           </table>
           <ul id="factor-notes"></ul>
         </details>
+      </div>
+    </dialog>
+    <dialog class="studio-dialog entry-dialog" id="manual" aria-labelledby="entry-title">
+      <div class="entry-head">
+        <h2 id="entry-title"><i data-icon="keyboard"></i>ورود دستی</h2>
+        <button id="keys-open" aria-haspopup="dialog"><i data-icon="sliders-horizontal"></i>میانبرها</button>
+        <button id="entry-close" aria-label="بستن ورود دستی"><i data-icon="x"></i></button>
+      </div>
+      <div class="entry-summary">
+        <span id="entry-count"></span>
+        <button id="entry-pending">اولین سؤال ثبت‌نشده</button>
+      </div>
+      <div class="entry-track"><div></div></div>
+      <div id="entry-strip" role="group" aria-label="سؤال‌های اطراف"></div>
+      <div class="entry-focus" aria-live="polite" aria-atomic="true">
+        <h3>سؤال <b id="entry-number" tabindex="-1"></b></h3>
+        <p id="entry-current"></p>
+      </div>
+      <div class="entry-options" role="group" aria-label="ثبت پاسخ و رفتن به سؤال بعد">
+        <button data-entry="a">الف<kbd></kbd></button>
+        <button data-entry="b">ب<kbd></kbd></button>
+        <button data-entry="c">ج<kbd></kbd></button>
+        <button data-entry="blank"><i data-icon="circle-dashed"></i>خالی<kbd></kbd></button>
+        <button data-entry="uncertain"><i data-icon="circle-help"></i>نیازمند بررسی<kbd></kbd></button>
+      </div>
+      <div class="entry-nav">
+        <button data-entry="previous">قبلی<kbd></kbd></button>
+        <form id="entry-jump">
+          <input inputmode="numeric" autocomplete="off" maxlength="3" placeholder="شماره" aria-label="شمارهٔ سؤال مقصد" required>
+          <button aria-label="رفتن به سؤال"><i data-icon="corner-down-left"></i></button>
+        </form>
+        <button data-entry="next">بعدی<kbd></kbd></button>
+      </div>
+      <p class="entry-hint" id="entry-hint" role="status"></p>
+      <button id="entry-review" class="entry-primary">مشخصات و گزارش<i data-icon="arrow-left"></i></button>
+    </dialog>
+    <dialog class="studio-dialog entry-dialog" id="entry-keys" aria-labelledby="keys-title" aria-describedby="keys-help">
+      <div class="entry-head">
+        <h2 id="keys-title"><i data-icon="keyboard"></i>میانبرهای ورود دستی</h2>
+        <button id="keys-cancel" aria-label="بستن تنظیمات"><i data-icon="x"></i></button>
+      </div>
+      <p id="keys-help">یک فرمان را انتخاب کنید، سپس کلید دلخواه را فشار دهید یا روی صفحه‌کلید زیر بزنید.</p>
+      <div id="key-fields" role="group" aria-label="فرمان‌ها"></div>
+      <div class="key-console">
+        <div class="key-display">
+          <div class="key-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <span id="keys-status" role="status"></span>
+          <button id="keys-stop" hidden>لغو</button>
+          <div class="key-languages" role="group" aria-label="زبان صفحه‌کلید">
+            <button data-layout="fa" aria-pressed="false">فارسی</button>
+            <button data-layout="en" aria-pressed="true" lang="en">ABC</button>
+          </div>
+        </div>
+        <div id="key-board" dir="ltr" role="group" aria-label="صفحه‌کلید لمسی"></div>
+      </div>
+      <div class="key-warning" hidden>
+        <span id="keys-error" role="alert"></span>
+        <button id="keys-swap">جابه‌جایی دو کلید</button>
+      </div>
+      <div class="entry-actions">
+        <button id="keys-reset"><i data-icon="refresh-cw"></i>بازنشانی پیش‌فرض‌ها</button>
+        <button id="keys-save" class="entry-primary"><i data-icon="check"></i>ذخیرهٔ میانبرها</button>
       </div>
     </dialog>
     <template id="answer-tick">
