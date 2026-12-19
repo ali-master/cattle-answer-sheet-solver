@@ -7,3 +7,6 @@
 !src/**
 !web/
 !web/**
+
+# Only the precomposed report fonts and their license are needed at runtime.
+src/fonts/Estedad-*.ttf

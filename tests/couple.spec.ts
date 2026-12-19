@@ -74,7 +74,8 @@ test("partners retry independently, edit, compare and preview a server PDF", asy
   await page.locator("#pair-download").click();
   const file = await readFile(await (await event).path());
   expect(file.subarray(0, 5).toString()).toBe("%PDF-");
-  expect(file.includes("Estedad-Regular")).toBe(true);
+  expect(file.includes("EstedadReport-Regular")).toBe(true);
+  expect(file.includes("EstedadReport-Bold")).toBe(true);
   await page.locator("#pair-close").click();
   await page.locator("#solo-mode").click();
   await expect(page.locator("#reader")).toBeVisible();

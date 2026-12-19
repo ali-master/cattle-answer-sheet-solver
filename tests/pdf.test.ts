@@ -15,6 +15,7 @@ test("complete 187-answer reports retain all narrative factors and embedded Pers
     const pdf = Buffer.from(result.pdf, "base64").toString("latin1");
     expect(pdf.startsWith("%PDF-")).toBe(true);
     expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(2);
-    expect(pdf).toContain("DejaVuSans");
+    expect(pdf).toContain("EstedadReport-Regular");
+    expect(pdf).toContain("EstedadReport-Bold");
   }
 });
