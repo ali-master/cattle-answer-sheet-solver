@@ -1,3 +1,4 @@
+import { narrative } from "../src/report-prose";
 import { expect, test } from "bun:test";
 import { scoreCattell } from "../web/cattell";
 import { factorKeys } from "../web/cattell-key";
@@ -42,4 +43,48 @@ test("each item is keyed once and every attainable raw score has exactly one num
       if (raw === 0) expect(scored?.balance).toBe(1);
     }
   }
+});
+
+
+test("report follows the fifteen narrative factors and attributes differences by score", () => {
+  const profile = (name: string, balance: number | null) => ({
+    name,
+    scores: scoreCattell({ answers: [], warnings: [] }).map(score => ({
+      ...score, balance, pending: balance === null ? [53, 177] : [],
+    })),
+  });
+  const a = profile("نفر اول", 9);
+  const b = profile("نفر دوم", 2);
+  const middle = profile("آزمودنی", 5);
+  expect(narrative(middle)).toHaveLength(15);
+  expect(narrative(middle)[2]).toContain("ابراز وجود");
+  expect(narrative(middle).join(" ")).not.toContain("در عامل B ");
+  for (const [first, second] of [[a,b], [b,a]]) {
+    const report = narrative(first, second);
+    expect(report[0]).toContain("نفر اول مایل باشد");
+    expect(report[0]).toContain("عدم تمایل نفر دوم");
+    expect(report[0]).toContain("نفر دوم ۲ از ۱۰");
+    expect(report.at(-1)).toContain("Q4");
+  }
+  const missing = narrative(a, profile("نفر دوم", null));
+  expect(missing[0]).toContain("۵۳، ۱۷۷");
+  expect(missing[0]).not.toContain("معاشرت");
+});
+
+test("the reference greeting reorders complete profiles without swapping scores", async () => {
+  const { describePair, describeIndividual } = await import("../src/couple-report");
+  const people = [1, 3].map((value, i) => ({
+    name: i ? "مینا" : "امیر", family: i ? "آزمایشی" : "نمونه", title: i ? "خانم" : "آقای",
+    sheet: { answers: Array.from({length:187}, (_, n) => ({
+      question: n + 1, value, status: "answered",
+    })), warnings: [] },
+  }));
+  const pair = describePair(people);
+  expect(pair.names).toBe("خانم مینا آزمایشی و آقای امیر نمونه");
+  expect(pair.paragraphs.join(" ")).not.toContain("آزمایشی");
+  expect(pair).toEqual(describePair([...people].reverse()));
+  const single = describeIndividual({...people[1], date:{year:1405,month:7,day:1}});
+  expect(single.names).toBe("خانم مینا آزمایشی");
+  expect(single.paragraphs[0]).toContain("مینا");
+  expect(single.paragraphs[0]).not.toContain("آزمایشی");
 });

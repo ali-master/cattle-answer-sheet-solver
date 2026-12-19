@@ -133,13 +133,15 @@ test("individual PDF previews and downloads from the mobile review", async ({
     );
   });
   await page.reload();
+  await page.locator("#single-name").fill("آزمودنی نمونه");
   await page.locator("#single-report-day").selectOption("1");
   const request = page.waitForRequest("**/api/report");
   await page.locator("#individual-pdf").click();
   const body = (await request).postDataJSON();
+  expect(body.name).toBe("آزمودنی نمونه");
   expect(body.date.day).toBe(1);
   expect(body.sheet.answers[52].status).toBe("blank");
-  await expectReportInk(page, 1);
+  await expectReportInk(page, 2);
   const pending = page.waitForEvent("download");
   await page.locator("#pair-download").click();
   const file = await pending;
@@ -396,4 +398,64 @@ test("review grid distinguishes missing numbers, blank and ambiguous answers", a
           .answers.length,
     ),
   ).toBe(3);
+});
+
+test("individual metadata persists alongside answers but stays out of exports", async ({page, context}) => {
+  await page.setViewportSize({width:375,height:850});
+  await page.route("**/api/extract", route => route.fulfill({json:{
+    answers:[{question:1,value:1,status:"answered"}], warnings:[],
+    profile:{title:"خانم", name:"مینا",family:"آزمایشی",age:"۲۸",education:"",occupation:"معلم"},
+  }}));
+  await page.goto("/");
+  await page.locator("#gallery").setInputFiles("tests/fixtures/rows-1-5.png");
+  await page.locator("#submit").click();
+  await expect(page.locator("#single-name")).toHaveValue("مینا");
+  await expect(page.locator("#single-profile [name=age]")).toHaveValue("28");
+  await page.reload();
+  await expect(page.locator("#single-name")).toHaveValue("مینا");
+  await expect(page.locator("#single-profile [name=occupation]")).toHaveValue("معلم");
+  const other = await context.newPage();
+  await other.goto("/");
+  await page.locator("#single-name").fill("مهسا");
+  await expect(other.locator("#single-name")).toHaveValue("مهسا");
+  await page.reload();
+  await expect(page.locator("#single-name")).toHaveValue("مهسا");
+  await expect(page.locator(".review-photo:visible")).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await page.locator("#download").click();
+  const exported = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  expect(Object.keys(exported).sort()).toEqual(["answers", "warnings"]);
+  const pending = page.waitForRequest("**/api/report");
+  await page.locator("#individual-pdf").click();
+  const body = (await pending).postDataJSON();
+  expect(body).toMatchObject({name:"مهسا",family:"آزمایشی",title:"خانم"});
+  expect(body.sheet.profile).toBeUndefined();
+  expect(body.occupation).toBeUndefined();
+  await expect(page.locator("#pair-preview")).toBeVisible();
+  await page.locator("#pair-close").click();
+  await page.locator("#gallery").setInputFiles("tests/fixtures/corrected-ticks.png");
+  await expect(page.locator("#single-name")).toHaveValue("");
+  other.once("dialog", dialog => dialog.accept());
+  await other.locator("#forget").click();
+  await page.reload();
+  await expect(page.locator("#output")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("answer-sheet:review:v1"))).toBeNull();
+});
+
+test("live reading shows received rows, discards interrupted output and retries", async ({ page }) => {
+  await page.goto("/");
+  await page.route("**/api/extract", route => route.fulfill({
+    contentType:"application/x-ndjson",
+    body:'{"type":"progress","stage":"receive","count":1}\n',
+  }), {times:1});
+  await page.locator("#gallery").setInputFiles("tests/fixtures/rows-1-5.png");
+  await page.locator("#submit").click();
+  await expect(page.locator("#feedback")).toContainText("ناتمام");
+  await expect(page.locator("#photo")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("answer-sheet:review:v1"))).toBeNull();
+  await page.locator("#submit").click();
+  await expect(page.locator(".read-progress")).toContainText("۲ ردیف");
+  await expect(page.locator("#submit")).toBeDisabled();
+  await expect(page.locator("#feedback")).toContainText("پایان");
+  await expect(page.locator(".read-progress")).toHaveCount(0);
 });

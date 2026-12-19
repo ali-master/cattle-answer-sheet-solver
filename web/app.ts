@@ -1,10 +1,14 @@
+import { parseDraft, reviewDraft, savedMessage, saveError } from "./review-storage";
+import { bindPhoto } from "./photo";
+import { readSheet } from "./extract";
+import { profileEditor } from "./profile";
 import { setupCouple } from "./couple";
 import "./theme";
 import "./studio";
 import { createAnswerTick } from "./answer-tick";
 import { clearFactorCharts } from "./factor-charts";
 import { renderCattellReport } from "./cattell-report";
-import { validateResult, type Sheet } from "../src/contract";
+import { type Sheet } from "../src/contract";
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const btn = (id: string) => el<HTMLButtonElement>(id);
@@ -20,7 +24,6 @@ const marks = { answered: "✓", blank: "○", uncertain: "؟" };
 const letters = ["", "الف", "ب", "ج"];
 type Filter = keyof typeof labels;
 let selected: File | null = null,
-  url = "",
   busy = false,
   result: Sheet | null = null,
   filter: Filter = "all";
@@ -63,23 +66,23 @@ btn("show-factors").onclick = () => {
   report.querySelector(".factor-content")!.scrollTop = 0;
   renderCattellReport(result, reviewQuestion);
 };
+const single = profileEditor("single", "آزمودنی");
+el("single-profile").append(single.box);
+const setPhoto = bindPhoto(btn("preview"), single.box, "پاسخ‌نامهٔ فردی");
+
 function choose(file: File | null) {
   if (busy) return;
   if (file && file.size > 12 * 1024 * 1024) {
     el("feedback").textContent = "حجم تصویر باید حداکثر ۱۲ مگابایت باشد.";
     return;
   }
-  if (url) URL.revokeObjectURL(url);
   if (report.open) report.close();
   selected = file;
   result = null;
+  single.fill();
   filter = "all";
-  url = file ? URL.createObjectURL(file) : "";
-  const photo = el<HTMLImageElement>("photo");
-  if (file) photo.src = url;
-  else photo.removeAttribute("src");
+  setPhoto(file);
   el("filename").textContent = file?.name || "";
-  el("preview").hidden = !file;
   el("empty").hidden = !!file;
   btn("remove").hidden = !file;
   btn("pick").querySelector("span")!.textContent = file
@@ -124,39 +127,32 @@ const storageKey = "answer-sheet:review:v1";
 let sheetId = "";
 
 function persist() {
+  if (!result || !sheetId) return;
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ id: sheetId, result }));
-    el("save-state").textContent = "✓ ذخیره‌شده در این مرورگر";
+    localStorage.setItem(storageKey, JSON.stringify(reviewDraft(sheetId, result, single)));
+    el("save-state").textContent = savedMessage;
   } catch {
-    el("save-state").textContent =
-      "ذخیره در مرورگر ممکن نیست؛ برای نگهداری، JSON را دانلود کنید.";
+    el("save-state").textContent = saveError;
   }
 }
+single.box.addEventListener("input", persist);
 
 function restore(raw: string | null) {
-  let restored: Sheet | null = null;
-  let id = "";
-  if (raw) {
-    const draft = JSON.parse(raw);
-    if (typeof draft.id !== "string" || !draft.id) return;
-    id = draft.id;
-    restored = validateResult(draft.result);
-  }
   // A pending upload and its preview belong to this tab.
   if (selected && !result) return;
-  if (id !== sheetId) {
-    choose(null);
-  }
-  result = restored;
-  sheetId = id;
+  const draft = raw ? parseDraft(JSON.parse(raw)) : null;
+  if (!draft || draft.id !== sheetId) choose(null);
+  result = draft?.result ?? null;
+  sheetId = draft?.id ?? "";
+  single.fill(draft?.profile, draft?.includeDetails);
   if (result) {
     render();
-    el("save-state").textContent = "✓ ذخیره‌شده در این مرورگر";
+    el("save-state").textContent = savedMessage;
   }
 }
 
 btn("forget").onclick = () => {
-  if (!window.confirm("نتیجهٔ ذخیره‌شده و اصلاحات آن پاک شوند؟")) return;
+  if (!window.confirm("پاسخ‌ها و مشخصات ذخیره‌شدهٔ آزمودنی پاک شوند؟")) return;
   try {
     localStorage.removeItem(storageKey);
   } catch {
@@ -440,14 +436,10 @@ btn("submit").onclick = async () => {
   if (!selected || busy || !navigator.onLine) return;
   busy = true;
   sync();
-  el("feedback").textContent = "تصویر در حال پردازش است…";
   try {
-    const data = new FormData();
-    data.append("file", selected);
-    const res = await fetch("/api/extract", { method: "POST", body: data });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || "پردازش تصویر انجام نشد.");
-    result = validateResult(body);
+    const { sheet, profile } = await readSheet(selected, el("feedback"));
+    result = sheet;
+    single.fill(profile);
     sheetId = crypto.randomUUID?.() ?? String(Date.now());
     persist();
     filter = "all";
@@ -493,7 +485,7 @@ try {
   /* Storage may be unavailable or malformed. */
 }
 
-setupCouple(() => result, (sheet, review) => {
+setupCouple(() => result, single, (sheet, review) => {
   report.showModal();
   report.querySelector(".factor-content")!.scrollTop = 0;
   renderCattellReport(sheet, question => {

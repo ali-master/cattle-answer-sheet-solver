@@ -1,3 +1,4 @@
+import { progressResponse, streamType, type Progress } from "./progress";
 import { describeIndividual, describePair, makeReport } from "./couple-report";
 import { shellFiles } from "./shell-assets";
 import { Elysia } from "elysia";
@@ -18,8 +19,8 @@ async function reportResponse(request: Request, individual: boolean) {
     report = individual ? describeIndividual(input) : describePair(input);
   } catch {
     const error = individual
-      ? "تاریخ و پاسخ‌های فرم ۱۸۷ سؤالی را بررسی کنید."
-      : "نام‌های متمایز و پاسخ‌های فرم ۱۸۷ سؤالی را بررسی کنید.";
+      ? "مشخصات، تاریخ و پاسخ‌های فرم ۱۸۷ سؤالی را بررسی کنید."
+      : "نام‌های متمایز، مشخصات و پاسخ‌های فرم ۱۸۷ سؤالی را بررسی کنید.";
     return Response.json({ error }, { status: 400, headers });
   }
   try {
@@ -64,25 +65,33 @@ export function createApp(model: Parameters<typeof extract>[1] = readModel) {
           return { error: "سرور در حال پردازش است. کمی بعد دوباره تلاش کنید." };
         }
         active++;
-        try {
-          return await extract(
-            request,
-            (image, signal) => {
-              // Upload has finished. The model deadline now governs this request.
-              server?.timeout(request, 0);
-              return model(image, signal);
-            },
-            timeoutSeconds * 1000,
-          );
-        } catch (e) {
-          set.status = e instanceof ApiError ? e.status : 500;
-          return {
-            error:
-              e instanceof ApiError ? e.message : "پردازش تصویر انجام نشد.",
-          };
-        } finally {
+        const run = (progress?: Progress, cancelled?: AbortSignal) => extract(
+          request,
+          (image, signal, withProfile) => {
+            server?.timeout(request, 0);
+            return model(image, signal, withProfile, progress);
+          },
+          timeoutSeconds * 1000,
+          progress,
+          cancelled,
+        );
+        const done = (status: number) => {
           active--;
-          finish(Number(set.status ?? 200));
+          finish(status);
+        };
+        const failure = (e: unknown) => e instanceof ApiError
+          ? { status: e.status, error: e.message }
+          : { status: 500, error: "پردازش تصویر انجام نشد." };
+        if (request.headers.get("accept") === streamType)
+          return progressResponse(run, done, failure);
+        try {
+          return await run();
+        } catch (e) {
+          const problem = failure(e);
+          set.status = problem.status;
+          return { error: problem.error };
+        } finally {
+          done(Number(set.status ?? 200));
         }
       },
       { parse: "none" },

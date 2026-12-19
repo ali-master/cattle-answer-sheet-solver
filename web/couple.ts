@@ -1,6 +1,10 @@
+import { parseDraft, reviewDraft, savedMessage, saveError } from "./review-storage";
+import { bindPhoto } from "./photo";
+import { readSheet } from "./extract";
+import { profileEditor } from "./profile";
 import { todayInTehran } from "../src/report-date";
 import { jalaaliMonthLength } from "jalaali-js";
-import { validateResult, type Sheet } from "../src/contract";
+import { type Sheet } from "../src/contract";
 import { scoreCattell } from "./cattell";
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -38,6 +42,7 @@ function setupReportDate(prefix = "") {
 
 export function setupCouple(
   currentSheet: () => Sheet | null,
+  single: ReturnType<typeof profileEditor>,
   show: (sheet: Sheet, review: (question: number) => void) => void,
 ) {
   const read = get<HTMLButtonElement>("pair-read");
@@ -86,12 +91,17 @@ export function setupCouple(
   get("solo-mode").onclick = () => switchMode(false);
   get("pair-mode").onclick = () => switchMode(true);
 
+  const storageKey = "answer-sheet:pair:v1";
+  const saveState = get("pair-save-state");
+  const forget = get<HTMLButtonElement>("pair-forget");
   const people = ["نفر اول", "نفر دوم"].map((label, index) => {
     const card = document.createElement("article");
     card.innerHTML = `
       <div class="pair-name"><b>${fa(index + 1)}</b><input maxlength="40" placeholder="${label}" aria-label="نام ${label}" /></div>
       <div class="pair-upload">
-        <img hidden alt="پاسخ‌نامهٔ ${label}" />
+        <button type="button" class="sheet-thumbnail" hidden>
+          <img alt="" /><small>مشاهدهٔ تصویر <b aria-hidden="true">⤢</b></small>
+        </button>
         <div class="pair-sources">
           <label>
             <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="انتخاب فایل برای ${label}" />
@@ -107,19 +117,36 @@ export function setupCouple(
     document.querySelector(".pair-cards")!.append(card);
     const pickers = card.querySelectorAll<HTMLInputElement>("[type=file]");
     const name = card.querySelector("input")!;
-    const img = card.querySelector("img")!;
+    name.autocomplete = "off";
+    const editor = profileEditor("partner-" + index, label);
+    get("pair-profiles").append(editor.box);
+    editor.box.hidden = true;
+    const setPhoto = bindPhoto(card.querySelector<HTMLButtonElement>(".sheet-thumbnail")!, editor.box, "پاسخ‌نامهٔ " + label);
     const status = card.querySelector("p")!;
-    const analyze = card.querySelector("button")!;
+    const analyze = card.querySelector<HTMLButtonElement>(":scope > button")!;
     const person = {
       label,
+      id: "",
+      setPhoto,
       pickers,
+      editor,
       name,
       status,
       analyze,
       file: null as File | null,
       sheet: null as Sheet | null,
     };
+    editor.box.addEventListener("input", () => {
+      if (person.sheet) persistPair();
+    });
+    editor.name.oninput = () => {
+      name.value = editor.name.value;
+      render();
+    };
+    editor.family.oninput = () => render();
     name.oninput = () => {
+      editor.name.value = name.value;
+      if (person.sheet) persistPair();
       if (people.some((p) => p.sheet)) render();
     };
     function selectImage(picker: HTMLInputElement) {
@@ -130,11 +157,17 @@ export function setupCouple(
         status.textContent = "تصویر جدید باید کمتر از ۱۲ مگابایت باشد.";
         return;
       }
-      if (img.src) URL.revokeObjectURL(img.src);
+      const replacing = !!person.sheet;
+      if (person.file || replacing) {
+        name.value = "";
+        editor.fill();
+        editor.box.hidden = true;
+      }
       person.file = file;
       person.sheet = null;
-      img.src = URL.createObjectURL(file);
-      img.hidden = false;
+      person.id = "";
+      if (replacing) persistPair();
+      setPhoto(file);
       status.textContent = file.name;
       render();
     }
@@ -161,16 +194,82 @@ export function setupCouple(
     };
     return person;
   });
+  function persistPair() {
+    try {
+      const slots = people.map(p => p.sheet ? reviewDraft(p.id, p.sheet, p.editor) : null);
+      if (slots.some(Boolean)) localStorage.setItem(storageKey, JSON.stringify(slots));
+      else localStorage.removeItem(storageKey);
+      saveState.textContent = savedMessage;
+    } catch {
+      saveState.textContent = saveError;
+    }
+  }
+
+  function applyPair(slots: (ReturnType<typeof parseDraft> | null)[]) {
+    people.forEach((p, index) => {
+      const draft = slots[index];
+      if (!draft || draft.id !== p.id) {
+        p.setPhoto(null);
+        p.file = null;
+        p.status.textContent = "";
+      }
+      p.id = draft?.id ?? "";
+      p.sheet = draft?.result ?? null;
+      p.editor.fill(draft?.profile, draft?.includeDetails);
+      p.editor.box.hidden = !draft;
+      p.name.value = p.editor.name.value;
+    });
+    saveState.textContent = savedMessage;
+    render();
+  }
+
+  function restorePair() {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw === null) {
+        if (people.some(p => p.sheet)) applyPair([null, null]);
+        return;
+      }
+      const slots: unknown = JSON.parse(raw);
+      if (!Array.isArray(slots) || slots.length !== 2) return;
+      // Validate both slots before changing either person.
+      const drafts = slots.map(slot => slot === null ? null : parseDraft(slot));
+      if (drafts.some(d => d?.result.answers.some(a => a.question > 187))) return;
+      applyPair(drafts);
+    } catch {
+      // Storage can be blocked or malformed; keep the current review usable.
+    }
+  }
+
+  forget.onclick = () => {
+    if (!window.confirm("مشخصات و پاسخ‌های ذخیره‌شدهٔ هر دو نفر پاک شوند؟")) return;
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      saveState.textContent = "پاک کردن حافظهٔ مرورگر ممکن نیست.";
+      return;
+    }
+    applyPair([null, null]);
+    get("pair-status").textContent = "";
+    get("pair").scrollIntoView();
+  };
+  window.addEventListener("storage", event => {
+    if (event.key !== storageKey && event.key !== null) return;
+    if (busy || people.some(p => p.file && !p.sheet)) return;
+    restorePair();
+  });
+
   const title = (person: (typeof people)[number]) =>
-    person.name.value.trim() || person.label;
+    [person.name.value.trim(), person.editor.family.value.trim()].filter(Boolean).join(" ") || person.label;
   function sync() {
     get("pair").setAttribute("aria-busy", String(busy));
+    forget.disabled = busy;
     const complete = people.every((person) => person.sheet);
     read.disabled =
       busy ||
       !navigator.onLine ||
       complete ||
-      people.some((person) => !person.file);
+      people.some((person) => !person.sheet && !person.file);
     read.textContent = busy
       ? "در حال خواندن…"
       : complete
@@ -181,6 +280,7 @@ export function setupCouple(
     pdf.disabled = busy || !complete || !navigator.onLine;
     for (const p of people) {
       for (const picker of p.pickers) picker.disabled = busy;
+      p.name.disabled = busy;
       p.analyze.hidden = !p.sheet;
     }
   }
@@ -272,6 +372,7 @@ export function setupCouple(
             });
           p.sheet.answers = rows.sort((a, b) => a.question - b.question);
           field.dataset.pending = String(!value);
+          persistPair();
           chart();
         };
         row.append(field);
@@ -286,23 +387,20 @@ export function setupCouple(
     await Promise.all(
       people.map(async (p) => {
         if (p.sheet || !p.file) return;
-        p.status.textContent = "در حال خواندن تصویر…";
-        const form = new FormData();
-        form.append("file", p.file);
         try {
-          const response = await fetch("/api/extract", {
-            method: "POST",
-            body: form,
-          });
-          const data = await response.json();
-          if (!response.ok) throw Error(data.error);
-          const sheet = validateResult(data);
+          const { sheet, profile } = await readSheet(p.file, p.status);
           if (
             !sheet.answers.length ||
             sheet.answers.some((a) => a.question > 187)
           )
             throw Error("فرم ۱۸۷ سؤالی کتل را انتخاب کنید.");
           p.sheet = sheet;
+          p.id = crypto.randomUUID?.() ?? String(Date.now());
+          p.editor.fill(profile);
+          p.name.value = p.name.value.trim() || p.editor.name.value;
+          p.editor.name.value = p.name.value;
+          p.editor.box.hidden = false;
+          persistPair();
           render();
         } catch (e) {
           p.status.textContent =
@@ -361,7 +459,7 @@ export function setupCouple(
     status.textContent = "در حال ساخت گزارش…";
     get("results").inert = true;
     try {
-      await openReport(true, { date: singleDate(), sheet });
+      await openReport(true, { date: singleDate(), sheet, ...single.read() });
       status.textContent = "";
     } catch (error) {
       status.textContent = error instanceof Error && !(error instanceof TypeError)
@@ -382,7 +480,7 @@ export function setupCouple(
     try {
       await openReport(false, {
         date: reportDate(),
-        people: people.map((p) => ({ name: title(p), sheet: p.sheet })),
+        people: people.map((p) => ({ ...p.editor.read(), sheet: p.sheet })),
       });
     } catch (e) {
       message.textContent =
@@ -399,5 +497,6 @@ export function setupCouple(
   };
   window.addEventListener("online", sync);
   window.addEventListener("offline", sync);
+  restorePair();
   sync();
 }

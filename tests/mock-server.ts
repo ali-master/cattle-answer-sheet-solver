@@ -1,5 +1,8 @@
 import { createApp } from "../src/index";
-createApp(async () => ({
+createApp(async (_, __, ___, progress) => {
+  progress?.("receive", 2);
+  if (progress) await Bun.sleep(350);
+  return {
   answers: [
     { question: 4, value: 2, status: "answered" },
     { question: 5, value: 3, status: "answered" },
@@ -7,4 +10,5 @@ createApp(async () => ({
     { question: 7, value: null, status: "uncertain" },
   ],
   warnings: ["پاسخ شبیه‌سازی‌شده برای آزمون رابط"],
-})).listen({ hostname: "127.0.0.1", port: 43127 });
+  };
+}).listen({ hostname: "127.0.0.1", port: 43127 });

@@ -171,3 +171,55 @@ test.skipIf(!Bun.env.OPENAI_API_KEY)(
   },
   120_000,
 );
+
+test("profile extraction requires explicit request and preserves answer validation", async () => {
+  const profile = {title:"",name:"نمونه",family:"",age:"۲۵",education:"",occupation:""};
+  const app = createApp(async (_, __, include) => include ? {...output,profile} : output);
+  const original = await app.handle(request(crop));
+  expect((await original.json()).profile).toBeUndefined();
+  const input = request(crop);
+  input.headers.set("X-Report-Profile","1");
+  const result = await app.handle(input);
+  expect((await result.json()).profile).toEqual({...profile,age:"25"});
+});
+
+test("stream delivers progress before model completion and never exposes partial answers", async () => {
+  const gate = Promise.withResolvers<void>();
+  const app = createApp(async (_, __, ___, progress) => {
+    progress?.("receive", 1);
+    await gate.promise;
+    return output;
+  });
+  const input = request(crop);
+  input.headers.set("accept", "application/x-ndjson");
+  const response = await app.handle(input);
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let text = "";
+  try {
+    while (!text.includes('"receive"')) {
+      const chunk = await reader.read();
+      expect(chunk.done).toBeFalse();
+      text += chunk.value;
+    }
+    expect(text).not.toContain("answers");
+  } finally { gate.resolve(); }
+  for (;;) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    text += chunk.value;
+  }
+  const events = text.trim().split("\n").map(line => JSON.parse(line));
+  expect(events.map(e => e.stage || e.type)).toEqual(["prepare","send","receive","validate","result"]);
+  expect(events.at(-1).result).toEqual(validateResult(output));
+});
+
+test("stream errors terminate without a result and release the model slot", async () => {
+  const app = createApp(async () => ({ answers: ["invalid"] }));
+  for (let i=0; i<3; i++) {
+    const input = request(crop);
+    input.headers.set("accept", "application/x-ndjson");
+    const text = await (await app.handle(input)).text();
+    expect(JSON.parse(text.trim().split("\n").at(-1)!)).toMatchObject({type:"error",status:502});
+    expect(text).not.toContain('"result"');
+  }
+});

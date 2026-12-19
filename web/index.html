@@ -68,7 +68,7 @@
           <section id="pair" hidden aria-label="پاسخ‌نامه‌های زوجین">
             <div class="pair-cards"></div>
             <button id="pair-read">خواندن هر دو پاسخ‌نامه</button>
-            <p class="privacy">با زدن دکمهٔ خواندن، فقط تصاویر برای ارائه‌دهندهٔ مدل ارسال می‌شوند.</p>
+            <p class="privacy">با زدن دکمهٔ خواندن، تصاویر برای خواندن پاسخ‌ها و مشخصات افراد به ارائه‌دهندهٔ مدل ارسال می‌شوند. پاسخ‌ها و مشخصات در این مرورگر ذخیره می‌شوند.</p>
             <p id="pair-status" role="status"></p>
           </section>
           <div class="reader-shell" id="reader" data-entrance>
@@ -77,10 +77,10 @@
                 <div class="sheet-illustration" aria-hidden="true"><div class="mini-sheet"><b>16PF</b><div class="mini-marks"></div></div></div>
                 <div><h2>تصویر پاسخ‌نامه را اینجا رها کنید</h2><p><bdi>JPG · PNG · WebP</bdi><span>تا ۱۲ مگابایت</span></p></div>
               </div>
-              <div id="preview" class="file-face" hidden>
-                <img id="photo" alt="پیش‌نمایش پاسخ‌نامه" />
-                <div><strong id="filename" dir="auto"></strong><small>تصویر انتخاب‌شده</small></div>
-              </div>
+              <button type="button" id="preview" class="file-face sheet-thumbnail" hidden>
+                <img id="photo" alt="" />
+                <span><strong id="filename" dir="auto"></strong><small>مشاهدهٔ تصویر <b aria-hidden="true">⤢</b></small></span>
+              </button>
               <div class="composer-controls">
                 <div class="attachments">
                   <button type="button" id="pick"><i data-icon="paperclip"></i><span>انتخاب تصویر</span></button>
@@ -93,7 +93,7 @@
               <input type="file" id="camera" capture="environment" accept="image/*" hidden />
             </div>
           </div>
-          <p class="privacy" data-entrance><i data-icon="lock-keyhole"></i>با زدن دکمهٔ خواندن، تصویر برای پردازش به ارائه‌دهندهٔ مدل ارسال می‌شود.</p>
+          <p class="privacy" data-entrance><i data-icon="lock-keyhole"></i>با زدن دکمهٔ خواندن، تصویر برای خواندن پاسخ‌ها و مشخصات فرد به ارائه‌دهندهٔ مدل ارسال می‌شود. پاسخ‌ها و مشخصات در این مرورگر ذخیره می‌شوند.</p>
           <p id="network-status" role="status" hidden><i data-icon="wifi-off"></i>آفلاین هستید. مرور و اصلاح نتیجهٔ ذخیره‌شده در دسترس است.</p>
           <p id="feedback" role="status" aria-live="polite"></p>
         </div>
@@ -108,6 +108,14 @@
             <select id="report-year" aria-label="سال"></select>
           </div>
           <button id="pair-pdf">پیش‌نمایش گزارش زوجین</button>
+        </div>
+        <div class="profile-panel">
+          <p>پیش از ساخت گزارش، مشخصات خوانده‌شده را بررسی و در صورت نیاز اصلاح کنید. در دستگاه مشترک، پس از پایان کار نتیجه را پاک کنید.</p>
+          <div id="pair-profiles"></div>
+        </div>
+        <div class="pair-toolbar pair-storage">
+          <span id="pair-save-state" role="status"></span>
+          <button type="button" id="pair-forget">پاک کردن نتیجهٔ زوجین</button>
         </div>
         <div id="pair-message" role="status"></div>
         <div id="pair-legend"></div>
@@ -160,6 +168,10 @@
               <button id="copy"><i data-icon="copy"></i>کپی JSON</button>
             </div>
           </div>
+        <div class="profile-panel">
+          <p>پیش از ساخت گزارش، مشخصات خوانده‌شده را بررسی و در صورت نیاز اصلاح کنید. در دستگاه مشترک، پس از پایان کار نتیجه را پاک کنید.</p>
+          <div id="single-profile"></div>
+        </div>
           <div class="report-date" role="group" aria-label="تاریخ شمسی گزارش">
             تاریخ گزارش
             <select id="single-report-day" aria-label="روز"></select>
@@ -201,6 +213,21 @@
           </button>
       </div>
       <button type="button" class="install-app" data-install><i data-icon="download"></i>نصب برنامه</button>
+    </dialog>
+    <dialog id="sheet-viewer" aria-labelledby="sheet-viewer-title" aria-describedby="sheet-viewer-file">
+      <header>
+        <div><h2 id="sheet-viewer-title"></h2><bdi id="sheet-viewer-file" dir="auto"></bdi></div>
+        <form method="dialog"><button autofocus aria-label="بستن تصویر"><i data-icon="x"></i></button></form>
+      </header>
+      <div class="sheet-viewport" dir="ltr" tabindex="0" role="region" aria-label="تصویر پاسخ‌نامه">
+        <img alt="" draggable="false" />
+        <p dir="rtl" role="alert" hidden>تصویر قابل نمایش نیست. فایل دیگری انتخاب کنید.</p>
+      </div>
+      <footer>
+        <button type="button" data-zoom="in" aria-label="بزرگ‌نمایی">＋</button>
+        <button type="button" data-zoom="fit" aria-label="نمایش کامل تصویر">اندازهٔ صفحه</button>
+        <button type="button" data-zoom="out" aria-label="کوچک‌نمایی">−</button>
+      </footer>
     </dialog>
     <dialog id="install-guide" class="studio-dialog" aria-labelledby="install-title">
       <div class="dialog-heading"><h2 id="install-title">نصب خوانش کتل</h2><form method="dialog"><button aria-label="بستن راهنمای نصب"><i data-icon="x"></i></button></form></div>

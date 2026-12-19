@@ -1,8 +1,10 @@
-import { generateText, Output, NoObjectGeneratedError } from "ai";
+import type { Progress } from "./progress";
+import { streamText, generateText, Output, NoObjectGeneratedError } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { normalizeImage, UnsupportedImage } from "./image";
 import { resultSchema, validateResult } from "./contract";
-import { extractionPrompt } from "./prompt";
+import { extractionSchema, splitExtraction } from "./profile";
+import { answersOnly, extractionPrompt, profilePrompt } from "./prompt";
 
 const limit = 12 * 1024 * 1024;
 export class ApiError extends Error {
@@ -13,7 +15,7 @@ export class ApiError extends Error {
     super(message);
   }
 }
-export async function readModel(image: Buffer, signal: AbortSignal) {
+export async function readModel(image: Buffer, signal: AbortSignal, withProfile = false, progress?: Progress) {
   if ((Bun.env.AI_PROVIDER || "openai") !== "openai" || !Bun.env.OPENAI_API_KEY)
     throw new ApiError(
       503,
@@ -24,17 +26,17 @@ export async function readModel(image: Buffer, signal: AbortSignal) {
     apiKey: Bun.env.OPENAI_API_KEY,
     baseURL: Bun.env.OPENAI_API_BASE_URL?.trim() || undefined,
   }).responses(modelId);
-  const { output } = await generateText({
+  const options = {
     model,
-    system: extractionPrompt,
-    output: Output.object({ schema: resultSchema }),
+    system: extractionPrompt + "\n" + (withProfile ? profilePrompt : answersOnly),
+    output: Output.object({ schema: withProfile ? extractionSchema : resultSchema }),
     messages: [
       {
-        role: "user",
+        role: "user" as const,
         content: [
-          { type: "text", text: "Extract the visible answers." },
+          { type: "text" as const, text: withProfile ? "Extract the visible answers and respondent profile." : "Extract the visible answers." },
           {
-            type: "file",
+            type: "file" as const,
             data: new Uint8Array(image),
             mediaType: "image/png",
             providerOptions: { openai: { imageDetail: "high" } },
@@ -54,14 +56,39 @@ export async function readModel(image: Buffer, signal: AbortSignal) {
     },
     abortSignal: signal,
     maxRetries: 0,
+  };
+  if (!progress) return (await generateText(options)).output;
+  let received = false;
+  let count = 0;
+  let failure: unknown;
+  const stream = streamText({
+    ...options,
+    onError: ({ error }) => { failure = error; },
+    onChunk: ({ chunk }) => {
+      if (!received && chunk.type === "text-delta") {
+        received = true;
+        progress("receive", 0);
+      }
+    },
   });
-  return output;
+  for await (const partial of stream.partialOutputStream) {
+    const rows = partial.answers ?? [];
+    // The last object may still be missing its status or value.
+    while (count < rows.length && resultSchema.shape.answers.element.safeParse(rows[count]).success) {
+      count++;
+      progress("receive", count);
+    }
+  }
+  if (failure) throw failure;
+  return await stream.output;
 }
 
 export async function extract(
   request: Request,
-  model: (image: Buffer, signal: AbortSignal) => Promise<unknown> = readModel,
+  model: (image: Buffer, signal: AbortSignal, withProfile?: boolean, progress?: Progress) => Promise<unknown> = readModel,
   timeoutMs = 180_000,
+  progress?: Progress,
+  cancelled?: AbortSignal,
 ) {
   if (
     !/^multipart\/form-data\s*;/i.test(
@@ -80,6 +107,7 @@ export async function extract(
     throw new ApiError(400, "یک فایل تصویر انتخاب کنید.");
   if (file.size > limit)
     throw new ApiError(413, "حجم تصویر باید حداکثر ۱۲ مگابایت باشد.");
+  progress?.("prepare");
   const data = Buffer.from(await file.arrayBuffer());
   let image: Buffer;
   try {
@@ -97,9 +125,17 @@ export async function extract(
   }
   const timeout = AbortSignal.timeout(timeoutMs);
   try {
-    const raw = await model(image, AbortSignal.any([request.signal, timeout]));
+    const withProfile = request.headers.get("X-Report-Profile") === "1";
+    const signal = AbortSignal.any([request.signal, timeout, ...(cancelled ? [cancelled] : [])]);
+    signal.throwIfAborted();
+    progress?.("send");
+    const raw = await model(image, signal, withProfile, progress);
+    signal.throwIfAborted();
+    progress?.("validate");
     try {
-      return validateResult(raw);
+      if (!withProfile) return validateResult(raw);
+      const { sheet, profile } = splitExtraction(raw);
+      return profile ? { ...sheet, profile } : sheet;
     } catch {
       throw new ApiError(502, "خروجی مدل معتبر نیست. دوباره تلاش کنید.");
     }
