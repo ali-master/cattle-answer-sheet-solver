@@ -1,10 +1,16 @@
+import { reviewSheet, reviewSchema } from "./review";
 import type { Progress } from "./progress";
 import { streamText, generateText, Output, NoObjectGeneratedError } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { normalizeImage, UnsupportedImage } from "./image";
 import { resultSchema, validateResult } from "./contract";
 import { extractionSchema, splitExtraction } from "./profile";
-import { answersOnly, extractionPrompt, profilePrompt } from "./prompt";
+import {
+  answersOnly,
+  extractionPrompt,
+  profilePrompt,
+  reviewPrompt,
+} from "./prompt";
 
 const limit = 12 * 1024 * 1024;
 export class ApiError extends Error {
@@ -15,7 +21,12 @@ export class ApiError extends Error {
     super(message);
   }
 }
-export async function readModel(image: Buffer, signal: AbortSignal, withProfile = false, progress?: Progress) {
+export async function readModel(
+  image: Buffer,
+  signal: AbortSignal,
+  withProfile = false,
+  progress?: Progress,
+) {
   if ((Bun.env.AI_PROVIDER || "openai") !== "openai" || !Bun.env.OPENAI_API_KEY)
     throw new ApiError(
       503,
@@ -28,13 +39,21 @@ export async function readModel(image: Buffer, signal: AbortSignal, withProfile 
   }).responses(modelId);
   const options = {
     model,
-    system: extractionPrompt + "\n" + (withProfile ? profilePrompt : answersOnly),
-    output: Output.object({ schema: withProfile ? extractionSchema : resultSchema }),
+    system:
+      extractionPrompt + "\n" + (withProfile ? profilePrompt : answersOnly),
+    output: Output.object({
+      schema: withProfile ? extractionSchema : resultSchema,
+    }),
     messages: [
       {
         role: "user" as const,
         content: [
-          { type: "text" as const, text: withProfile ? "Extract the visible answers and respondent profile." : "Extract the visible answers." },
+          {
+            type: "text" as const,
+            text: withProfile
+              ? "Extract the visible answers and respondent profile."
+              : "Extract the visible answers.",
+          },
           {
             type: "file" as const,
             data: new Uint8Array(image),
@@ -57,35 +76,87 @@ export async function readModel(image: Buffer, signal: AbortSignal, withProfile 
     abortSignal: signal,
     maxRetries: 0,
   };
-  if (!progress) return (await generateText(options)).output;
-  let received = false;
-  let count = 0;
-  let failure: unknown;
-  const stream = streamText({
-    ...options,
-    onError: ({ error }) => { failure = error; },
-    onChunk: ({ chunk }) => {
-      if (!received && chunk.type === "text-delta") {
-        received = true;
-        progress("receive", 0);
+  async function firstPass() {
+    if (!progress) return (await generateText(options)).output;
+    let received = false;
+    let count = 0;
+    let failure: unknown;
+    const stream = streamText({
+      ...options,
+      onError: ({ error }) => {
+        failure = error;
+      },
+      onChunk: ({ chunk }) => {
+        if (!received && chunk.type === "text-delta") {
+          received = true;
+          progress("receive", 0);
+        }
+      },
+    });
+    for await (const partial of stream.partialOutputStream) {
+      const rows = partial.answers ?? [];
+      // The last object may still be missing its status or value.
+      while (
+        count < rows.length &&
+        resultSchema.shape.answers.element.safeParse(rows[count]).success
+      ) {
+        count++;
+        progress("receive", count);
       }
-    },
-  });
-  for await (const partial of stream.partialOutputStream) {
-    const rows = partial.answers ?? [];
-    // The last object may still be missing its status or value.
-    while (count < rows.length && resultSchema.shape.answers.element.safeParse(rows[count]).success) {
-      count++;
-      progress("receive", count);
     }
+    if (failure) throw failure;
+    return await stream.output;
   }
-  if (failure) throw failure;
-  return await stream.output;
+  const raw = await firstPass();
+  let parsed;
+  try {
+    parsed = splitExtraction(raw);
+  } catch {
+    throw new ApiError(502, "خروجی مدل معتبر نیست. دوباره تلاش کنید.");
+  }
+  if (Bun.env.OCR_SECOND_PASS === "false") return raw;
+  const sheet = await reviewSheet(
+    image,
+    parsed.sheet,
+    signal,
+    async (panel) => {
+      const { output } = await generateText({
+        ...options,
+        system: reviewPrompt,
+        output: Output.object({ schema: reviewSchema }),
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Read the marked rows using their own printed numbers.",
+              },
+              {
+                type: "file",
+                data: new Uint8Array(panel),
+                mediaType: "image/png",
+                providerOptions: { openai: { imageDetail: "high" } },
+              },
+            ],
+          },
+        ],
+      });
+      return output;
+    },
+    progress,
+  );
+  return parsed.profile ? { ...sheet, profile: parsed.profile } : sheet;
 }
 
 export async function extract(
   request: Request,
-  model: (image: Buffer, signal: AbortSignal, withProfile?: boolean, progress?: Progress) => Promise<unknown> = readModel,
+  model: (
+    image: Buffer,
+    signal: AbortSignal,
+    withProfile?: boolean,
+    progress?: Progress,
+  ) => Promise<unknown> = readModel,
   timeoutMs = 180_000,
   progress?: Progress,
   cancelled?: AbortSignal,
@@ -126,7 +197,11 @@ export async function extract(
   const timeout = AbortSignal.timeout(timeoutMs);
   try {
     const withProfile = request.headers.get("X-Report-Profile") === "1";
-    const signal = AbortSignal.any([request.signal, timeout, ...(cancelled ? [cancelled] : [])]);
+    const signal = AbortSignal.any([
+      request.signal,
+      timeout,
+      ...(cancelled ? [cancelled] : []),
+    ]);
     signal.throwIfAborted();
     progress?.("send");
     const raw = await model(image, signal, withProfile, progress);

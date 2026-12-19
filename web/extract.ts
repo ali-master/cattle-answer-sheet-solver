@@ -6,6 +6,7 @@ const labels: Record<Stage, string> = {
   prepare: "آماده‌سازی تصویر",
   send: "ارسال به مدل و انتظار برای پاسخ",
   receive: "دریافت پاسخ مدل",
+  review: "بازخوانی ردیف‌های مشکوک",
   validate: "بررسی نهایی پاسخ‌ها",
 };
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -37,9 +38,9 @@ export async function readSheet(file: File, status: HTMLElement) {
       current = stage;
     }
     panel.querySelector("strong")!.textContent = count
-      ? fa(count) + " ردیف دریافت شد"
+      ? fa(count) + (stage === "review" ? " ردیف برای بازخوانی" : " ردیف دریافت شد")
       : "مرحلهٔ " + fa(index + 1) + " از " + fa(stages.length);
-    if (count && count % 10 === 0)
+    if (stage === "receive" && count && count % 10 === 0)
       status.textContent = labels[stage] + " · " + fa(count) + " ردیف";
   }
   const form = new FormData();

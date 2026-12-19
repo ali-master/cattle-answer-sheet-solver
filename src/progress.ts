@@ -1,5 +1,5 @@
 export const streamType = "application/x-ndjson";
-export const stages = ["upload", "prepare", "send", "receive", "validate"] as const;
+export const stages = ["upload", "prepare", "send", "receive", "review", "validate"] as const;
 export type Stage = typeof stages[number];
 export type Progress = (stage: Stage, count?: number) => void;
 
