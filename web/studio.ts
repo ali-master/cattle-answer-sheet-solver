@@ -39,7 +39,7 @@ function updateInstallButtons() {
   for (const button of installButtons) button.hidden = hide;
 }
 window.addEventListener("beforeinstallprompt", event => {
-  event.preventDefault();
+  // Keep the native banner available alongside the one-shot install button.
   installPrompt = event as InstallPrompt;
 });
 window.addEventListener("appinstalled", () => {

@@ -64,3 +64,26 @@ test("mobile navigation, installation help and public Android association", asyn
   expect(statement.target.package_name).toBe("dev.usestrict.cattle");
   expect(statement.target.sha256_cert_fingerprints[0]).toMatch(/^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/);
 });
+
+test("native install banner stays enabled and the install button prompts once", async ({ page }) => {
+  await page.goto("/");
+  const allowed = await page.evaluate(() => {
+    const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+      prompt: async () => {
+        document.body.dataset.prompts = String(Number(document.body.dataset.prompts || 0) + 1);
+      },
+      userChoice: Promise.resolve({ outcome: "dismissed" }),
+    });
+    return window.dispatchEvent(event);
+  });
+  expect(allowed).toBe(true);
+  await expect(page.locator("body")).not.toHaveAttribute("data-prompts", "1");
+  const install = page.locator("[data-install]:visible").first();
+  await install.click();
+  await expect(page.locator("body")).toHaveAttribute("data-prompts", "1");
+  await install.click();
+  await expect(page.locator("#install-guide")).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+  await expect(page.locator("#install-guide")).toBeHidden();
+  await expect(page.locator("[data-install]:visible")).toHaveCount(0);
+});
