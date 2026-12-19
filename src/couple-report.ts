@@ -42,6 +42,7 @@ export function describeIndividual(input: unknown) {
   const data = person.extend({ date: dateSchema }).parse(input);
   const individual = preparePerson(data, "آزمودنی");
   return {
+    individual: true,
     reportDate: printDate(data.date),
     names: individual.description,
     paragraphs: narrative(individual),
@@ -77,18 +78,22 @@ const layout = `
 // Draw one background for the entire preview: plainSvg stacks page fills at y=0.
 #set page(fill: none, paper: "a4", margin: (x: 22mm, y: 23mm),
   footer: context align(center, text(size: 9pt, fill: rgb("56635f"), counter(page).display("1"))))
-#set text(font: "Estedad", lang: "fa", dir: rtl, size: 11pt, fill: rgb("202826"))
-#set par(justify: true, leading: .65em, spacing: 1.15em)
 #let data = json(bytes(sys.inputs.report))
+#let individual = data.at("individual", default: false)
+// DejaVu regular avoids split-glyph Unicode clusters in individual PDFs.
+#set text(font: if individual { "DejaVu Sans" } else { "Estedad" }, ligatures: not individual, features: if individual { ("rlig": 0, "ccmp": 0) } else { (:) }, lang: "fa", dir: rtl, size: 11pt, fill: rgb("202826"))
+#set par(justify: true, leading: .65em, spacing: 1.15em)
+#show strong: it => text(weight: if individual { "regular" } else { "bold" }, it.body)
 #align(left)[#text(size: 10pt, fill: rgb("465953"))[تاریخ: #text(dir: ltr, data.reportDate)]]
-#align(center)[#text(size: 15pt, weight: "bold", fill: rgb("17574f"))[گزارش آزمون شخصیت کتل]]
+#align(center)[#text(size: 15pt, weight: if individual { "regular" } else { "bold" }, fill: rgb("17574f"))[گزارش آزمون شخصیت کتل]]
 #line(length: 100%, stroke: .65pt + rgb("63978a"))
 #strong[همکار گرامی] \\
 با سلام و احترام \\
 نتایج آزمون 16PF #data.names به شرح زیر خدمتتان ارائه می‌شود:
 #for item in data.paragraphs {
-  block(breakable: false, width: 100%)[#item]
-  v(5pt)
+  // Separate non-joining runs to preserve their PDF Unicode mapping.
+  block(breakable: false, width: 100%)[#if individual { item.split("‌").map(part => text(part)).join(h(0pt)) } else { item }]
+  v(if individual { 4pt } else { 5pt })
 }
 #align(left, block(breakable: false)[
   #align(center)[#strong[سمیه یوسفی] \\
@@ -96,19 +101,20 @@ const layout = `
 ])
 `;
 export async function makeReport(report: ReturnType<typeof describePair>) {
+  const individual = "individual" in report && report.individual;
+  // Normalize optional vowel marks before shaping individual report text.
+  const data = individual
+    ? { ...report, paragraphs: report.paragraphs.map(p => p.replaceAll("هٔ", "ه‌ی").replaceAll("ۀ", "ه‌ی").replaceAll("ً", "")) }
+    : report;
   const fonts = await Promise.all(
-    ["Regular", "Bold"].map(async (weight) =>
-      Buffer.from(
-        await Bun.file(
-          import.meta.dir + "/fonts/Estedad-" + weight + ".ttf",
-        ).arrayBuffer(),
-      ),
+    ["Estedad-Regular.ttf", "Estedad-Bold.ttf", "DejaVuSans-Regular.ttf"].map(async (name) =>
+      Buffer.from(await Bun.file(import.meta.dir + "/fonts/" + name).arrayBuffer()),
     ),
   );
   const compiler = NodeCompiler.create({ fontArgs: [{ fontBlobs: fonts }] });
   const compiled = compiler.compile({
     mainFileContent: layout,
-    inputs: { report: JSON.stringify(report) },
+    inputs: { report: JSON.stringify(data) },
   });
   const doc = compiled.result;
   if (!doc) throw Error("compile");
