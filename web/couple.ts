@@ -2,7 +2,7 @@ import { parseDraft, reviewDraft, savedMessage, saveError } from "./review-stora
 import { bindPhoto } from "./photo";
 import { readSheet } from "./extract";
 import { profileEditor } from "./profile";
-import { todayInTehran } from "../src/report-date";
+import { printDate, todayInTehran } from "../src/report-date";
 import { jalaaliMonthLength } from "jalaali-js";
 import { type Sheet } from "../src/contract";
 import { scoreCattell } from "./cattell";
@@ -10,6 +10,18 @@ import { scoreCattell } from "./cattell";
 const get = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const fa = (n: number) => n.toLocaleString("fa-IR");
+
+function reportNames(people: { name?: string; family: string }[]) {
+  const encoder = new TextEncoder();
+  // Reserve room for both names, the Persian date and the PDF extension.
+  const limit = new Uint8Array(people.length === 1 ? 200 : 100);
+  return people.map(({ name, family }, i) => {
+    const full = [name, family].filter(Boolean).join(" ").replace(/\s+/gu, " ").trim();
+    const fallback = people.length === 1 ? "آزمودنی" : i === 0 ? "نفر اول" : "نفر دوم";
+    return full.slice(0, encoder.encodeInto(full, limit).read).trim() || fallback;
+  }).join(" و ");
+}
+
 function element(tag: string, text: string) {
   const item = document.createElement(tag);
   item.textContent = text;
@@ -422,8 +434,13 @@ export function setupCouple(
   preview.onclose = () => {
     URL.revokeObjectURL(image.src);
     URL.revokeObjectURL(download.href);
+    download.onclick = null;
+    download.download = "";
   };
-  async function openReport(individual: boolean, payload: unknown) {
+  type Subject = ReturnType<typeof single.read> & { sheet: Sheet | null };
+  type Report = { date: ReturnType<typeof todayInTehran> } & (Subject | { people: Subject[] });
+  async function openReport(payload: Report) {
+    const individual = !("people" in payload);
     const response = await fetch(individual ? "/api/report" : "/api/couple-report", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -443,7 +460,13 @@ export function setupCouple(
     download.href = URL.createObjectURL(
       new Blob([bytes], { type: "application/pdf" }),
     );
-    download.download = individual ? "cattell-individual.pdf" : "cattell-couple.pdf";
+    const names = reportNames(individual ? [payload] : payload.people);
+    const setFilename = () => {
+      const date = printDate(todayInTehran()).replaceAll("/", "-");
+      download.download = `${names} - ${date}.pdf`;
+    };
+    setFilename();
+    download.onclick = setFilename;
     image.alt = individual ? "پیش‌نمایش گزارش فردی" : "پیش‌نمایش گزارش تحلیلی زوجین";
     preview.showModal();
     preview.scrollTop = 0;
@@ -459,7 +482,7 @@ export function setupCouple(
     status.textContent = "در حال ساخت گزارش…";
     get("results").inert = true;
     try {
-      await openReport(true, { date: singleDate(), sheet, ...single.read() });
+      await openReport({ date: singleDate(), sheet, ...single.read() });
       status.textContent = "";
     } catch (error) {
       status.textContent = error instanceof Error && !(error instanceof TypeError)
@@ -478,7 +501,7 @@ export function setupCouple(
     get("pair").inert = true;
     pdf.textContent = "در حال ساخت گزارش…";
     try {
-      await openReport(false, {
+      await openReport({
         date: reportDate(),
         people: people.map((p) => ({ ...p.editor.read(), sheet: p.sheet })),
       });

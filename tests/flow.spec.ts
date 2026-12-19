@@ -119,6 +119,7 @@ test("edits update filters, exports and the saved review across tabs", async ({
 test("individual PDF previews and downloads from the mobile review", async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date("2025-03-21T20:29:00Z"));
   await page.setViewportSize({ width: 375, height: 850 });
   await page.goto("/");
   await page.evaluate(() => {
@@ -133,20 +134,30 @@ test("individual PDF previews and downloads from the mobile review", async ({
     );
   });
   await page.reload();
-  await page.locator("#single-name").fill("آزمودنی نمونه");
+  await page.locator("#single-name").fill("آزمودنی");
+  await page.locator('#single-profile [name="family"]').fill("نمونه");
   await page.locator("#single-report-day").selectOption("1");
   const request = page.waitForRequest("**/api/report");
   await page.locator("#individual-pdf").click();
   const body = (await request).postDataJSON();
-  expect(body.name).toBe("آزمودنی نمونه");
+  expect(body.name).toBe("آزمودنی");
+  expect(body.family).toBe("نمونه");
   expect(body.date.day).toBe(1);
   expect(body.sheet.answers[52].status).toBe("blank");
   await expectReportInk(page, 2);
+  // The dialog stays open past midnight in Tehran.
+  await page.clock.setFixedTime(new Date("2025-03-21T20:31:00Z"));
   const pending = page.waitForEvent("download");
   await page.locator("#pair-download").click();
   const file = await pending;
-  expect(file.suggestedFilename()).toBe("cattell-individual.pdf");
+  expect(file.suggestedFilename()).toBe("آزمودنی نمونه - ۱۴۰۴-۰۱-۰۲.pdf");
   expect(await file.failure()).toBeNull();
+
+  await page.locator("#pair-close").click();
+  await page.locator("#single-name").clear();
+  await page.locator('#single-profile [name="family"]').clear();
+  await page.locator("#individual-pdf").click();
+  await expect(page.locator("#pair-download")).toHaveAttribute("download", "آزمودنی - ۱۴۰۴-۰۱-۰۲.pdf");
 });
 
 test("full sheet follows the five right-to-left paper blocks", async ({

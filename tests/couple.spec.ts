@@ -6,6 +6,8 @@ test("partners retry independently, edit, compare and preview a server PDF", asy
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
+  // Nowruz in Tehran while the UTC date is still March 20.
+  await page.clock.setFixedTime(new Date("2025-03-20T20:31:00Z"));
   let first = 0,
     second = 0;
   await page.route("**/api/extract", async (route) => {
@@ -72,7 +74,9 @@ test("partners retry independently, edit, compare and preview a server PDF", asy
   await expectReportInk(page, 2);
   const event = page.waitForEvent("download");
   await page.locator("#pair-download").click();
-  const file = await readFile(await (await event).path());
+  const download = await event;
+  expect(download.suggestedFilename()).toBe("امیر نمونه و مینا نمونه - ۱۴۰۴-۰۱-۰۱.pdf");
+  const file = await readFile(await download.path());
   expect(file.subarray(0, 5).toString()).toBe("%PDF-");
   expect(file.includes("EstedadReport-Regular")).toBe(true);
   expect(file.includes("EstedadReport-Bold")).toBe(true);
